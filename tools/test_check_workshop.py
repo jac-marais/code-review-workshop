@@ -100,6 +100,34 @@ class ReleaseSafeguardTests(unittest.TestCase):
             check_markdown(errors, root, candidates=candidates)
             self.assertEqual(errors, [])
 
+    def test_git_repo_rejects_force_tracked_local_and_review_work_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            (root / ".gitignore").write_text("# Private data stays on this machine.\nlocal/\nreview-work/\n", encoding="utf-8")
+            (root / "local").mkdir()
+            (root / "local" / "leak.md").write_text("/" + "Users/reviewer/private\n", encoding="utf-8")
+            subprocess.run(["git", "-C", str(root), "add", "-f", "local/leak.md"], check=True)
+            candidates = iter_candidate_paths(root)
+            rel_candidates = {p.relative_to(root) for p in candidates}
+            self.assertIn(Path("local/leak.md"), rel_candidates)
+            errors: list[str] = []
+            check_release_safeguards(errors, root, candidates=candidates)
+            self.assertTrue(any("tracked private working directory file: local/leak.md" in e for e in errors))
+            self.assertTrue(any("machine-local path in portable text: local/leak.md" in e for e in errors))
+
+    def test_rejects_privacy_term_in_filename_without_echoing_term(self) -> None:
+        secret = "cobaltcanary"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            terms = root / "terms.txt"
+            terms.write_text(f"{secret}\n", encoding="utf-8")
+            (root / f"eval_{secret}_notes.md").write_text("clean content\n", encoding="utf-8")
+            errors: list[str] = []
+            check_privacy_terms(errors, root, terms_path=terms, require_terms=True)
+            self.assertTrue(any("path-name privacy match:" in e for e in errors))
+            self.assertNotIn(secret, "\n".join(errors).lower())
+
     def test_rejects_absolute_personal_path_in_portable_text(self) -> None:
         errors = self.check({"README.md": "See /" + "Users/reviewer/project.\n"})
         self.assertTrue(any("machine-local path" in error for error in errors))

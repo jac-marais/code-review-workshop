@@ -84,18 +84,33 @@ def is_within_root(path: Path, root: Path | None = None) -> bool:
 
 
 def git_committable_paths(root: Path) -> list[Path] | None:
-    """Return tracked and untracked-not-ignored paths when root is a Git worktree."""
+    """Return tracked and untracked-not-ignored paths when root is a Git worktree.
+
+    Tracked paths are never filtered by WORKING_DIRS so an accidental
+    `git add -f local/...` or `review-work/...` is still caught.
+    """
     if not (root / ".git").exists():
         return None
-    result = subprocess.run(
-        ["git", "-C", str(root), "ls-files", "-co", "--exclude-standard", "-z"],
+    tracked_res = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-c", "-z"],
         check=False,
         capture_output=True,
     )
-    if result.returncode != 0:
+    others_res = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-o", "--exclude-standard", "-z"],
+        check=False,
+        capture_output=True,
+    )
+    if tracked_res.returncode != 0 or others_res.returncode != 0:
         return None
     paths: list[Path] = []
-    for raw_name in result.stdout.decode("utf-8", errors="surrogateescape").split("\0"):
+    for raw_name in tracked_res.stdout.decode("utf-8", errors="surrogateescape").split("\0"):
+        if not raw_name:
+            continue
+        candidate = root / raw_name
+        if candidate.is_symlink() or candidate.exists():
+            paths.append(candidate)
+    for raw_name in others_res.stdout.decode("utf-8", errors="surrogateescape").split("\0"):
         if not raw_name:
             continue
         candidate = root / raw_name
@@ -174,7 +189,7 @@ def compile_privacy_patterns(terms: list[str]) -> list[re.Pattern[str]]:
         else:
             patterns.append(
                 re.compile(
-                    rf"(?<![A-Za-z0-9_]){re.escape(term)}(?![A-Za-z0-9_])",
+                    rf"(?<![A-Za-z0-9]){re.escape(term)}(?![A-Za-z0-9])",
                     re.IGNORECASE,
                 )
             )
@@ -225,15 +240,17 @@ def check_privacy_terms(
 
     scan_paths = candidates if candidates is not None else iter_candidate_paths(candidate_root)
     resolved_terms_abs = resolved_terms.resolve()
-    for path in scan_paths:
-        if path.is_symlink() or not path.is_file():
+    for index, path in enumerate(scan_paths, start=1):
+        relative = path.relative_to(candidate_root)
+        if path.exists() and path.resolve() == resolved_terms_abs:
             continue
-        if path.resolve() == resolved_terms_abs:
+        if privacy_match_lines(relative.as_posix(), patterns):
+            errors.append(f"path-name privacy match: candidate #{index}")
+        if path.is_symlink() or not path.is_file():
             continue
         text = read_portable_text(path)
         if text is None:
             continue
-        relative = path.relative_to(candidate_root)
         for line_no in privacy_match_lines(text, patterns):
             errors.append(f"privacy term match: {relative}:{line_no}")
     return patterns
@@ -302,6 +319,8 @@ def check_release_safeguards(
     for relative in sorted(tracked):
         if relative.parts[:2] == ("library", "raw"):
             errors.append(f"tracked private raw source file: {relative}")
+        if relative.parts[:1] in {("local",), ("review-work",)}:
+            errors.append(f"tracked private working directory file: {relative}")
 
 
 def is_within(root: Path, path: Path) -> bool:

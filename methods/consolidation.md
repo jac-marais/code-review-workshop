@@ -43,8 +43,8 @@ Turn each evidence-backed finding into the smallest durable change:
 ## 3. Setup Choices
 
 - **Cadence:** Nightly. When five consecutive nightly checks skip because there is no new activity and no due recheck, switch the schedule to weekly and note the switch in that day's skip log. The owner can switch it back at any time.
-- **Merge policy:** PR-only by default. A consolidation pass opens a PR and never merges it. An automated coordinator merges only if the owner explicitly authorizes it under recorded conditions in `memory/decisions.md`.
-- **Privacy boundary:** This repository is public. Maintain `local/privacy-terms.txt` (one private term per line, `#` comments allowed; may be empty if no terms apply). Never commit private identifiers, repository names, ticket IDs, PR numbers, or colleague handles.
+- **Merge policy:** PR-only by default. A consolidation pass opens a PR and never merges it. The coordinator merges only if the owner explicitly authorizes automated merge in `memory/decisions.md`.
+- **Privacy boundary:** Follow the public visibility and `local/privacy-terms.txt` rules owned by [`AGENTS.md`](../AGENTS.md) (the terms file may be empty if no terms apply).
 - **External actions:** Read-only platform queries (reading PRs, comments, and review threads) are allowed. Never post comments, open external issues, message people, or mutate external state.
 
 ## 4. Scheduled Trigger Procedure
@@ -54,9 +54,10 @@ On a host with threads and scheduled tasks (such as T3 Code), bind the schedule 
 1. **Compute the period** since the latest `local/consolidation/consolidation-<YYYY-MM-DD>.md` report (or a bounded initial window on the first run).
 2. **Guard against duplicate runs.** Skip if a report for the current period already exists or a pass for this period is currently running. If an earlier pass terminated without writing its report, retry it by checking out its existing branch and reusing its open PR. Record every skip as a one-line note in the coordinator thread or `local/consolidation/skip-log.md`.
 3. **Check for work** across the signal sources in Section 1 (workshop threads, local transcripts, `review-work/` artifacts modified since the last report, and cached facts whose `recheck_date <= today`). Ignore consolidation threads, consolidation reports, and skip logs.
-   - If there is no new activity and no due recheck, record the skip, increment the consecutive-idle counter in `local/consolidation/state.json`, and switch the schedule from nightly to weekly on the fifth consecutive idle skip.
+   - If there is no new activity and no due recheck, record the skip, increment `consecutive_idle_skips` in `local/consolidation/state.json`, and switch the schedule from nightly to weekly on the fifth consecutive idle skip.
+   - Reset `consecutive_idle_skips` to `0` whenever step 3 finds work.
 4. **Launch the pass** in a new isolated worktree on branch `consolidation-code-review-<YYYY-MM-DD>` cut from the default branch (`origin/main`), then end the coordinator turn without polling in a loop. Pass this file (`methods/consolidation.md`) and absolute paths in the main checkout for `local/privacy-terms.txt`, `local/consolidation/`, and `review-work/`, because git-ignored files do not exist in a fresh worktree.
-5. **Review callback.** When the pass finishes, the coordinator inspects the diff and confirms: unit tests pass, `tools/check_workshop.py --privacy-terms <main>/local/privacy-terms.txt --require-privacy-terms` passes, `--scan-text` on the PR title and body passes, and the pre-review claims check was completed. Follow the merge policy (leave open for the owner by default), or send back once with exact required fixes.
+5. **Review callback.** When the pass finishes, the coordinator inspects the diff and confirms: unit tests pass, `tools/check_workshop.py --privacy-terms <main>/local/privacy-terms.txt --require-privacy-terms` passes, `--scan-text` passes on the PR title, PR body, commit messages (`git log --format=%B origin/main..HEAD`), and branch name, and the pre-review claims check was completed. Follow the merge policy in Section 3, or send back once with exact required fixes.
 
 On a host without threads (for example cron), a scheduled script runs steps 1 through 3 using local harness transcripts in place of threads, invokes the agent non-interactively in a fresh worktree with the same brief, and leaves the PR open for human review.
 
@@ -68,6 +69,5 @@ On a host without threads (for example cron), a scheduled script runs steps 1 th
 - **Verification before push:**
   1. Run all workshop unit tests (`python3 -m unittest discover -s tools -p 'test_*.py'` and skill script tests).
   2. Run `python3 tools/check_workshop.py --privacy-terms <main-checkout>/local/privacy-terms.txt --require-privacy-terms`.
-  3. Save the planned PR title and body to a temporary file and run `python3 tools/check_workshop.py --privacy-terms <main-checkout>/local/privacy-terms.txt --require-privacy-terms --scan-text <tmp-pr-text>` to verify zero privacy matches.
+  3. Write the branch name (`git branch --show-current`), commit messages (`git log --format=%B origin/main..HEAD`), and planned PR title and body to a temporary file, then run `python3 tools/check_workshop.py --privacy-terms <main-checkout>/local/privacy-terms.txt --require-privacy-terms --scan-text <tmp-metadata-file>` to verify zero privacy matches.
   4. **Pre-review claims check:** Say each rule once, in the file that owns it, and link to it from elsewhere. Before the PR goes back for review, check the PR description and every claim in the diff for repeats or contradictions, by hand or with a skill such as `consolidate-claims`.
-- **Merging:** The consolidation pass opens the PR and never merges it.

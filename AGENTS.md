@@ -19,6 +19,7 @@
 | Request | Route |
 | --- | --- |
 | Review one local change, branch, revision range, or pull request | [`.agents/skills/review-code-change/SKILL.md`](.agents/skills/review-code-change/SKILL.md) |
+| Review a pull request stack | Pending [`memory/decisions.md`](memory/decisions.md) (D3); review each PR individually until stack mode lands |
 | Guided HTML walkthrough for a large change | [`.agents/skills/pr-storybook/SKILL.md`](.agents/skills/pr-storybook/SKILL.md) |
 | Direct Rules for Robust Software audit | [`.agents/skills/review-robust-rules/SKILL.md`](.agents/skills/review-robust-rules/SKILL.md) |
 | Direct multi-lens security review | [`.agents/skills/security-lens-review/SKILL.md`](.agents/skills/security-lens-review/SKILL.md) |
