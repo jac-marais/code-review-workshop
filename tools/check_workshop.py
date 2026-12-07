@@ -215,10 +215,11 @@ def check_privacy_terms(
     require_terms: bool = False,
     candidates: list[Path] | None = None,
     notices: list[str] | None = None,
-) -> list[re.Pattern[str]] | None:
-    """Scan committable files for local private terms without echoing any term."""
+) -> tuple[list[re.Pattern[str]] | None, dict[Path, str]]:
+    """Scan committable files and paths for local private terms without echoing any term."""
     candidate_root = root or ROOT
     resolved_terms = terms_path or (candidate_root / "local" / "privacy-terms.txt")
+    redacted_labels: dict[Path, str] = {}
     if not resolved_terms.is_file():
         if require_terms:
             errors.append(f"missing privacy terms file: {resolved_terms}")
@@ -226,17 +227,17 @@ def check_privacy_terms(
             notices.append(
                 f"privacy-terms scan skipped: file not found ({resolved_terms})"
             )
-        return None
+        return None, redacted_labels
 
     try:
         terms = load_privacy_terms(resolved_terms)
     except (OSError, UnicodeDecodeError) as exc:
         errors.append(f"unreadable privacy terms file: {resolved_terms}: {exc}")
-        return None
+        return None, redacted_labels
 
     patterns = compile_privacy_patterns(terms)
     if not patterns:
-        return patterns
+        return patterns, redacted_labels
 
     scan_paths = candidates if candidates is not None else iter_candidate_paths(candidate_root)
     resolved_terms_abs = resolved_terms.resolve()
@@ -244,16 +245,38 @@ def check_privacy_terms(
         relative = path.relative_to(candidate_root)
         if path.exists() and path.resolve() == resolved_terms_abs:
             continue
-        if privacy_match_lines(relative.as_posix(), patterns):
-            errors.append(f"path-name privacy match: candidate #{index}")
+        label = relative.as_posix()
+        if privacy_match_lines(label, patterns):
+            label = f"candidate #{index}"
+            redacted_labels[relative] = label
+            errors.append(f"path-name privacy match: {label}")
         if path.is_symlink() or not path.is_file():
             continue
         text = read_portable_text(path)
         if text is None:
             continue
         for line_no in privacy_match_lines(text, patterns):
-            errors.append(f"privacy term match: {relative}:{line_no}")
-    return patterns
+            errors.append(f"privacy term match: {label}:{line_no}")
+    return patterns, redacted_labels
+
+
+def redact_error_paths(errors: list[str], redacted_labels: dict[Path, str]) -> list[str]:
+    """Replace any privacy-matched relative path appearing in error strings with its safe label."""
+    if not redacted_labels:
+        return errors
+    ordered = sorted(
+        ((rel.as_posix(), label) for rel, label in redacted_labels.items()),
+        key=lambda item: len(item[0]),
+        reverse=True,
+    )
+    sanitized: list[str] = []
+    for err in errors:
+        updated = err
+        for raw_rel, label in ordered:
+            if raw_rel in updated:
+                updated = updated.replace(raw_rel, label)
+        sanitized.append(updated)
+    return sanitized
 
 
 def check_external_text(
@@ -514,18 +537,19 @@ def main(argv: list[str] | None = None) -> int:
     notices: list[str] = []
     candidates = iter_candidate_paths(ROOT)
     check_harness_discoverability(errors)
-    check_release_safeguards(errors, candidates=candidates)
-    patterns = check_privacy_terms(
+    patterns, redacted_labels = check_privacy_terms(
         errors,
         terms_path=args.privacy_terms,
         require_terms=args.require_privacy_terms,
         candidates=candidates,
         notices=notices,
     )
+    check_release_safeguards(errors, candidates=candidates)
     for text_path in args.scan_text:
         check_external_text(errors, text_path, patterns)
     check_json(errors, candidates=candidates)
     check_markdown(errors, candidates=candidates)
+    errors = redact_error_paths(errors, redacted_labels)
 
     for notice in notices:
         print(notice, file=sys.stderr)

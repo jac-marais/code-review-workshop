@@ -116,17 +116,24 @@ class ReleaseSafeguardTests(unittest.TestCase):
             self.assertTrue(any("tracked private working directory file: local/leak.md" in e for e in errors))
             self.assertTrue(any("machine-local path in portable text: local/leak.md" in e for e in errors))
 
-    def test_rejects_privacy_term_in_filename_without_echoing_term(self) -> None:
+    def test_rejects_privacy_term_in_filename_and_body_without_echoing_term(self) -> None:
         secret = "cobaltcanary"
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             terms = root / "terms.txt"
             terms.write_text(f"{secret}\n", encoding="utf-8")
-            (root / f"eval_{secret}_notes.md").write_text("clean content\n", encoding="utf-8")
+            (root / f"eval_{secret}_notes.md").write_text(
+                f"body also mentions {secret} and /" + "Users/reviewer/path\n",
+                encoding="utf-8",
+            )
             errors: list[str] = []
-            check_privacy_terms(errors, root, terms_path=terms, require_terms=True)
-            self.assertTrue(any("path-name privacy match:" in e for e in errors))
-            self.assertNotIn(secret, "\n".join(errors).lower())
+            _, redacted = check_privacy_terms(errors, root, terms_path=terms, require_terms=True)
+            check_release_safeguards(errors, root)
+            from check_workshop import redact_error_paths
+            sanitized = redact_error_paths(errors, redacted)
+            self.assertTrue(any("path-name privacy match: candidate #" in e for e in sanitized))
+            self.assertTrue(any("privacy term match: candidate #" in e and e.endswith(":1") for e in sanitized))
+            self.assertNotIn(secret, "\n".join(sanitized).lower())
 
     def test_rejects_absolute_personal_path_in_portable_text(self) -> None:
         errors = self.check({"README.md": "See /" + "Users/reviewer/project.\n"})
