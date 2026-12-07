@@ -55,7 +55,7 @@ class CaptureSnapshotTests(unittest.TestCase):
             self.assertEqual(snapshot["changed_files"][0]["path"], "source.ts")
             self.assertEqual(snapshot["changed_files"][0]["right_ranges"], [[1, 1]])
 
-    def test_counts_base_commits_since_merge_base(self) -> None:
+    def test_counts_base_commits_and_accepts_live_base_ahead_of_platform_base_ref_oid(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             repo, base_oid, head_oid = make_repo(directory)
             run(repo, "checkout", "main")
@@ -65,14 +65,28 @@ class CaptureSnapshotTests(unittest.TestCase):
             (repo / "other.ts").write_text("export const other = 2;\n", encoding="utf-8")
             run(repo, "add", "other.ts")
             run(repo, "commit", "-m", "base advance 2")
-            new_base_oid = run(repo, "rev-parse", "HEAD")
+            live_base_oid = run(repo, "rev-parse", "HEAD")
 
-            snapshot = build_snapshot(repo, new_base_oid, head_oid, False)
+            # GitHub baseRefOid still points to base_oid while live main advanced 2 commits.
+            snapshot = build_snapshot(
+                repo,
+                live_base_oid,
+                head_oid,
+                False,
+                platform_facts={
+                    "number": 42,
+                    "state": "OPEN",
+                    "headRefOid": head_oid,
+                    "baseRefOid": base_oid,
+                    "baseRefName": "main",
+                },
+            )
             self.assertEqual(snapshot["merge_base"], base_oid)
-            self.assertEqual(snapshot["base_tip_oid"], new_base_oid)
+            self.assertEqual(snapshot["base_tip_oid"], live_base_oid)
+            self.assertEqual(snapshot["platform_base_ref_oid"], base_oid)
             self.assertEqual(snapshot["base_commits_since_merge_base"], 2)
 
-    def test_platform_facts_rejects_stale_head_and_stale_local_base(self) -> None:
+    def test_platform_facts_rejects_missing_fields_stale_head_and_stale_local_base(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             repo, base_oid, head_oid = make_repo(directory)
             run(repo, "checkout", "main")
@@ -80,6 +94,10 @@ class CaptureSnapshotTests(unittest.TestCase):
             run(repo, "add", "other.ts")
             run(repo, "commit", "-m", "live base")
             live_base_oid = run(repo, "rev-parse", "HEAD")
+
+            with self.assertRaises(SnapshotError) as missing_fields:
+                build_snapshot(repo, live_base_oid, head_oid, False, platform_facts={"number": 42})
+            self.assertIn("missing required field", str(missing_fields.exception))
 
             with self.assertRaises(SnapshotError) as head_err:
                 build_snapshot(
@@ -129,40 +147,60 @@ class CaptureSnapshotTests(unittest.TestCase):
                 )
             self.assertIn("missing from this checkout", str(missing_base_err.exception))
 
-    def test_platform_facts_rejects_merged_unless_allowed(self) -> None:
+    def test_platform_facts_rejects_merged_unless_allowed_and_accepts_distinct_merge_commit(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             repo, base_oid, head_oid = make_repo(directory)
+            run(repo, "checkout", "main")
+            run(repo, "merge", "--no-ff", "feature", "-m", "merge feature")
+            merge_oid = run(repo, "rev-parse", "HEAD")
+            self.assertNotEqual(merge_oid, head_oid)
+
             facts = {
                 "number": 42,
                 "state": "MERGED",
                 "headRefOid": head_oid,
                 "baseRefOid": base_oid,
                 "baseRefName": "main",
-                "mergeCommit": {"oid": head_oid},
+                "mergeCommit": {"oid": merge_oid},
             }
             with self.assertRaises(SnapshotError) as merged_err:
-                build_snapshot(repo, base_oid, head_oid, False, platform_facts=facts)
+                build_snapshot(repo, base_oid, merge_oid, False, platform_facts=facts)
             self.assertIn("--allow-merged", str(merged_err.exception))
 
-            allowed = build_snapshot(
-                repo, base_oid, head_oid, False, platform_facts=facts, allow_merged=True
+            allowed_merge = build_snapshot(
+                repo, base_oid, merge_oid, False, platform_facts=facts, allow_merged=True
             )
-            self.assertEqual(allowed["pr_state"], "MERGED")
-            self.assertEqual(allowed["merge_commit"], head_oid)
+            self.assertEqual(allowed_merge["pr_state"], "MERGED")
+            self.assertEqual(allowed_merge["merge_commit"], merge_oid)
+            self.assertEqual(allowed_merge["changed_files"][0]["path"], "source.ts")
 
-    def test_compare_detects_moved_head_and_dirty_checkout(self) -> None:
+    def test_user_checkout_is_tracked_separately_and_branch_ab_ignored(self) -> None:
+        with tempfile.TemporaryDirectory() as snap_dir, tempfile.TemporaryDirectory() as user_dir:
+            snap_repo, base_oid, head_oid = make_repo(snap_dir)
+            user_repo, _, _ = make_repo(user_dir)
+            earlier = build_snapshot(
+                snap_repo, base_oid, head_oid, False, user_checkout=user_repo
+            )
+            # Volatile branch.ab header change alone should not trigger checkout drift.
+            simulated = {
+                **earlier,
+                "user_checkout_status": ["# branch.ab +0 -3", *earlier["user_checkout_status"]],
+            }
+            self.assertEqual(compare_snapshots(earlier, simulated), [])
+
+            # Real file edit in user_repo must trigger drift even when snap_repo is clean.
+            (user_repo / "local-edit.txt").write_text("wip\n", encoding="utf-8")
+            later = build_snapshot(
+                snap_repo, base_oid, head_oid, False, user_checkout=user_repo
+            )
+            self.assertTrue(later["user_checkout_dirty"])
+            drifts = compare_snapshots(earlier, later)
+            self.assertTrue(any("user_checkout_status changed" in d for d in drifts))
+
+    def test_compare_exits_nonzero_on_moved_head(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             repo, base_oid, head_oid = make_repo(directory)
             earlier = build_snapshot(repo, base_oid, head_oid, False)
-            self.assertEqual(compare_snapshots(earlier, earlier), [])
-
-            (repo / "untracked.txt").write_text("dirty\n", encoding="utf-8")
-            dirty_snap = build_snapshot(repo, base_oid, head_oid, False)
-            self.assertTrue(dirty_snap["user_checkout_dirty"])
-            drifts = compare_snapshots(earlier, dirty_snap)
-            self.assertTrue(any("user_checkout_status changed" in d for d in drifts))
-
-            (repo / "untracked.txt").unlink()
             (repo / "source.ts").write_text("export const value = 3;\n", encoding="utf-8")
             run(repo, "add", "source.ts")
             run(repo, "commit", "-m", "second feature commit")

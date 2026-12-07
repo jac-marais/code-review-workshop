@@ -2,18 +2,21 @@
 
 ## Local Facts And Freshness Guards
 
-Resolve exact objects. Do not substitute stale local branch tips for platform OIDs, and never run `git fetch` inside the user's checkout. Perform any remote fetch inside a disposable snapshot clone under `review-work/`:
+Resolve exact objects. Do not substitute stale local branch tips for platform OIDs, and never run `git fetch` inside the user's checkout. Perform any remote fetch into named refs inside a disposable snapshot clone under `review-work/`:
 
 ```sh
-git -C "$snapshot_clone" fetch origin "$base_ref_name" "pull/$pr_number/head"
+git -C "$snapshot_clone" fetch origin \
+  "+refs/heads/$base_ref_name:refs/remotes/origin/$base_ref_name" \
+  "+refs/pull/$pr_number/head:refs/review/pr-head"
 gh pr view "$pr_number" --json number,state,headRefOid,baseRefOid,baseRefName,mergeCommit,isDraft > "$review_dir/platform-facts.json"
 python3 .agents/skills/review-code-change/scripts/capture_review_snapshot.py \
-  --repo "$snapshot_clone" --base "origin/$base_ref_name" --head FETCH_HEAD \
+  --repo "$snapshot_clone" --base "origin/$base_ref_name" --head refs/review/pr-head \
+  --user-checkout "$user_checkout" \
   --platform-facts "$review_dir/platform-facts.json" \
   --output "$review_dir/review-snapshot.json"
 ```
 
-`capture_review_snapshot.py` stays strictly read-only. With `--platform-facts`, it verifies that local base and head match the live platform OIDs, records `base_commits_since_merge_base`, and refuses an already-merged PR unless `--allow-merged` is passed.
+`capture_review_snapshot.py` stays strictly read-only (`GIT_OPTIONAL_LOCKS=0`). With `--platform-facts`, it requires live `headRefOid`, `baseRefOid`, and `state`; verifies that local head matches `headRefOid` and that resolved `--base` includes `baseRefOid` (catching stale local branches while allowing live `origin/<base>` tips that advanced past the PR's last sync); records `base_commits_since_merge_base`; and refuses an already-merged PR unless `--allow-merged` is passed. Pass `--user-checkout` when `--repo` is a snapshot clone so user-checkout status is tracked separately.
 
 More than one best merge base blocks an exact single-range claim unless the platform provides an authoritative resolution.
 
@@ -38,16 +41,21 @@ Paginate every collection. If the platform adapter cannot retrieve a discussion 
 
 Use the current head SHA. Use `RIGHT` for additions and context on the new file and `LEFT` for deletions. Use line and side fields, not deprecated diff positions.
 
-Immediately before output or posting, refetch live platform facts and run the freshness comparison against the frozen snapshot:
+Immediately before output or posting, refetch live platform facts and named refs into the snapshot clone and run the freshness comparison against the frozen snapshot:
 
 ```sh
+git -C "$snapshot_clone" fetch origin \
+  "+refs/heads/$base_ref_name:refs/remotes/origin/$base_ref_name" \
+  "+refs/pull/$pr_number/head:refs/review/pr-head"
+gh pr view "$pr_number" --json number,state,headRefOid,baseRefOid,baseRefName,mergeCommit,isDraft > "$review_dir/platform-facts-live.json"
 python3 .agents/skills/review-code-change/scripts/capture_review_snapshot.py \
-  --repo "$snapshot_clone" --base "origin/$base_ref_name" --head FETCH_HEAD \
+  --repo "$snapshot_clone" --base "origin/$base_ref_name" --head refs/review/pr-head \
+  --user-checkout "$user_checkout" \
   --platform-facts "$review_dir/platform-facts-live.json" \
   --compare "$review_dir/review-snapshot.json"
 ```
 
-A moved head, moved base tip, changed PR state, or changed user checkout exits non-zero and invalidates affected anchors and behavior evidence. If the PR merged mid-review, re-run with `--allow-merged` against the merge commit and label any remaining findings as post-merge follow-ups rather than merge blockers.
+A moved head, moved base tip, changed PR state, or changed user checkout exits non-zero and invalidates affected anchors and behavior evidence. If the PR merged mid-review, re-run with `--allow-merged` keeping `--head` at `headRefOid` (or the merge commit) and `--base` at the pre-merge base commit (`baseRefOid` or `<merge_commit>~1`) so the range stays non-empty, and label any remaining findings as post-merge follow-ups rather than merge blockers.
 
 ## Working-Tree Changes
 
@@ -68,7 +76,7 @@ Commits that fix your own earlier findings are new unreviewed code in the areas 
 When reviewing a linear pull request stack (PR 1 -> PR 2 -> ... -> PR N):
 
 - Review each layer against its live parent head OID, not against an unverified local branch or a sibling branch.
-- After a parent layer squash-merges into the default branch, fetch the live remote default branch into the disposable snapshot clone and review the child against that squash commit on `origin/<base>` rather than an outdated parent branch.
+- After a parent layer squash-merges into the default branch, rebase the child layer onto live `origin/<base>` before reviewing it against `origin/<base>`, or until it is rebased inspect the two-dot interdiff `<old_parent_head_oid>..<child_head_oid>` so the already-merged parent changes are not re-attributed to the child.
 - Keep one shared candidate ledger across the stack, with `pull_request` recorded on every output comment and suppression.
 - Place each verified finding on the first layer that introduces the defect (first-failing-prefix placement), where the smallest complete fix belongs.
 - For non-linear PR graphs or independent multi-repository batches, review each PR or independent chain separately rather than flattening them into one diff.

@@ -129,11 +129,22 @@ class ValidateReviewResultTests(unittest.TestCase):
         errors = validate(result, SNAPSHOT)
         self.assertTrue(any("requires a non-empty limit" in item for item in errors))
 
-    def test_rejects_drifted_check_status_spelling(self) -> None:
+    def test_rejects_drifted_check_status_spelling_and_non_string_types(self) -> None:
         result = valid_result()
         result["checks"] = [valid_check(status="SUCCESS")]
         errors = validate(result, SNAPSHOT)
         self.assertTrue(any("status is invalid: SUCCESS" in item for item in errors))
+
+        for bad_check in (
+            valid_check(status=["passed"]),
+            valid_check(kind=None),
+            valid_check(kind={}),
+            valid_check(limit=""),
+            valid_check(evidence=""),
+        ):
+            bad_res = valid_result()
+            bad_res["checks"] = [bad_check]
+            self.assertTrue(validate(bad_res, SNAPSHOT), f"expected error for {bad_check}")
 
     def test_requires_current_base_integration_check_when_base_advanced(self) -> None:
         advanced_snapshot = {**SNAPSHOT, "base_commits_since_merge_base": 5}

@@ -34,7 +34,7 @@ Capture a trace or screenshot when it materially proves the issue. Browser-rende
 
 ## Evidence Record
 
-For every check, record:
+For every check, record the typed check entry in `review-result.json` (`name`, `required`, `status`, `scope`, `revision`, plus `limit` when not passed and `evidence` summarizing the run). Keep detailed execution logs (command, tool version, sandbox controls, allowlisted resources, exit code, observed behavior, and what the result does not prove) inside `checks[].evidence` or working notes under `review-work/` rather than adding extra keys to `checks[]`:
 
 - command and tool version;
 - sandbox controls and allowlisted resources;

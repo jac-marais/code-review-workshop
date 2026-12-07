@@ -26,6 +26,7 @@ def git(repo: Path, *args: str) -> str:
         {
             "GIT_CONFIG_GLOBAL": os.devnull,
             "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_OPTIONAL_LOCKS": "0",
             "GIT_TERMINAL_PROMPT": "0",
         }
     )
@@ -67,6 +68,38 @@ def commit_exists(repo: Path, oid: str) -> bool:
         return True
     except SnapshotError:
         return False
+
+
+def is_ancestor(repo: Path, ancestor_oid: str, descendant_oid: str) -> bool:
+    env = os.environ.copy()
+    env.update(
+        {
+            "GIT_CONFIG_GLOBAL": os.devnull,
+            "GIT_CONFIG_NOSYSTEM": "1",
+            "GIT_OPTIONAL_LOCKS": "0",
+            "GIT_TERMINAL_PROMPT": "0",
+        }
+    )
+    result = subprocess.run(
+        [
+            "git",
+            "-c",
+            "core.fsmonitor=false",
+            "-c",
+            f"core.hooksPath={os.devnull}",
+            "-C",
+            str(repo),
+            "merge-base",
+            "--is-ancestor",
+            ancestor_oid,
+            descendant_oid,
+        ],
+        check=False,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        env=env,
+    )
+    return result.returncode == 0
 
 
 def parse_name_status(raw: str) -> list[dict[str, Any]]:
@@ -129,7 +162,7 @@ def parse_line_ranges(diff: str) -> dict[str, dict[str, list[list[int]]]]:
 
 
 def extract_platform_fields(platform_facts: dict[str, Any]) -> dict[str, Any]:
-    """Normalize PR fields from gh pr view or GitHub REST/GraphQL JSON."""
+    """Normalize required PR fields from gh pr view or GitHub REST/GraphQL JSON."""
     if not isinstance(platform_facts, dict):
         raise SnapshotError("platform facts must be a JSON object")
 
@@ -146,7 +179,7 @@ def extract_platform_fields(platform_facts: dict[str, Any]) -> dict[str, Any]:
         base_ref_name = platform_facts["base"].get("ref")
 
     raw_state = platform_facts.get("state")
-    pr_state = str(raw_state).upper() if raw_state is not None else None
+    pr_state = str(raw_state).upper() if isinstance(raw_state, str) and raw_state.strip() else None
     if platform_facts.get("merged") is True and pr_state != "MERGED":
         pr_state = "MERGED"
 
@@ -156,13 +189,25 @@ def extract_platform_fields(platform_facts: dict[str, Any]) -> dict[str, Any]:
     if not merge_commit:
         merge_commit = platform_facts.get("merge_commit_sha")
 
+    missing = []
+    if not isinstance(head_oid, str) or not head_oid.strip():
+        missing.append("headRefOid")
+    if not isinstance(base_oid, str) or not base_oid.strip():
+        missing.append("baseRefOid")
+    if not pr_state:
+        missing.append("state")
+    if missing:
+        raise SnapshotError(
+            f"platform facts missing required field(s): {', '.join(missing)}"
+        )
+
     return {
         "number": platform_facts.get("number"),
         "pr_state": pr_state,
-        "head_ref_oid": head_oid,
-        "base_ref_oid": base_oid,
+        "head_ref_oid": head_oid.strip(),
+        "base_ref_oid": base_oid.strip(),
         "base_ref_name": base_ref_name,
-        "merge_commit": merge_commit,
+        "merge_commit": merge_commit.strip() if isinstance(merge_commit, str) and merge_commit.strip() else None,
         "is_draft": platform_facts.get("isDraft"),
     }
 
@@ -184,27 +229,39 @@ def validate_platform_facts(
         )
 
     platform_head = facts["head_ref_oid"]
-    if platform_head and head_oid != platform_head:
+    merge_commit = facts["merge_commit"]
+    allowed_heads = {platform_head}
+    if facts["pr_state"] == "MERGED" and allow_merged and merge_commit:
+        allowed_heads.add(merge_commit)
+    if head_oid not in allowed_heads:
         raise SnapshotError(
             f"stale local head: resolved {head_oid} does not match platform headRefOid {platform_head}; "
             "fetch the PR head into a disposable snapshot clone under review-work/"
         )
 
     platform_base = facts["base_ref_oid"]
-    if platform_base:
-        if not commit_exists(root, platform_base):
-            raise SnapshotError(
-                f"platform baseRefOid {platform_base} is missing from this checkout; "
-                "fetch the live remote base into a disposable snapshot clone under review-work/"
-            )
-        if base_oid != platform_base:
-            base_hint = facts["base_ref_name"] or "base"
-            raise SnapshotError(
-                f"stale local base: resolved --base {base} ({base_oid}) does not match platform baseRefOid "
-                f"{platform_base}; fetch origin/{base_hint} into a disposable snapshot clone under review-work/"
-            )
+    if not commit_exists(root, platform_base):
+        raise SnapshotError(
+            f"platform baseRefOid {platform_base} is missing from this checkout; "
+            "fetch the live remote base into a disposable snapshot clone under review-work/"
+        )
+    # GitHub's baseRefOid can lag the live base branch tip after the PR's last sync,
+    # so require that resolved --base includes (is a descendant of or equals) baseRefOid.
+    if not is_ancestor(root, platform_base, base_oid):
+        base_hint = facts["base_ref_name"] or "base"
+        raise SnapshotError(
+            f"stale local base: resolved --base {base} ({base_oid}) does not include platform baseRefOid "
+            f"{platform_base}; fetch origin/{base_hint} into a disposable snapshot clone under review-work/"
+        )
 
     return facts
+
+
+def normalized_checkout_status(entries: list[str] | None) -> list[str]:
+    """Drop volatile ahead/behind header lines so fetching origin/<base> does not look like checkout edits."""
+    if not entries:
+        return []
+    return [entry for entry in entries if not entry.startswith("# branch.ab ")]
 
 
 def compare_snapshots(earlier: dict[str, Any], current: dict[str, Any]) -> list[str]:
@@ -226,7 +283,9 @@ def compare_snapshots(earlier: dict[str, Any], current: dict[str, Any]) -> list[
         drifts.append(
             f"pr_state changed: {earlier.get('pr_state')} -> {current.get('pr_state')}"
         )
-    if earlier.get("user_checkout_status") != current.get("user_checkout_status"):
+    if normalized_checkout_status(earlier.get("user_checkout_status")) != normalized_checkout_status(
+        current.get("user_checkout_status")
+    ):
         drifts.append("user_checkout_status changed since earlier snapshot")
     return drifts
 
@@ -239,6 +298,7 @@ def build_snapshot(
     *,
     platform_facts: dict[str, Any] | None = None,
     allow_merged: bool = False,
+    user_checkout: Path | None = None,
 ) -> dict[str, Any]:
     root = Path(git(repo, "rev-parse", "--show-toplevel").strip()).resolve()
     base_oid = resolve_commit(root, base)
@@ -302,9 +362,14 @@ def build_snapshot(
         item["right_ranges"] = current["RIGHT"]
         item["left_ranges"] = old["LEFT"]
 
+    status_target = (
+        Path(git(user_checkout, "rev-parse", "--show-toplevel").strip()).resolve()
+        if user_checkout is not None
+        else root
+    )
     status = [
         entry
-        for entry in git(root, "status", "--porcelain=v2", "-z", "--branch").split("\0")
+        for entry in git(status_target, "status", "--porcelain=v2", "-z", "--branch").split("\0")
         if entry
     ]
     user_checkout_dirty = any(not entry.startswith("# ") for entry in status)
@@ -313,6 +378,7 @@ def build_snapshot(
         "schema_version": 1,
         "mode": "working_tree" if working_tree else "committed_range",
         "repository_root": str(root),
+        "user_checkout_root": str(status_target),
         "base_oid": base_oid,
         "base_tip_oid": base_oid,
         "head_oid": head_oid,
@@ -327,6 +393,7 @@ def build_snapshot(
         snapshot["pr_state"] = normalized_platform["pr_state"]
         snapshot["pr_number"] = normalized_platform["number"]
         snapshot["base_ref_name"] = normalized_platform["base_ref_name"]
+        snapshot["platform_base_ref_oid"] = normalized_platform["base_ref_oid"]
         snapshot["merge_commit"] = normalized_platform["merge_commit"]
     return snapshot
 
@@ -347,6 +414,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--base", required=True)
     parser.add_argument("--head")
     parser.add_argument("--working-tree", action="store_true")
+    parser.add_argument(
+        "--user-checkout",
+        type=Path,
+        default=None,
+        help="Optional user checkout path to monitor separately when --repo is a disposable snapshot clone.",
+    )
     parser.add_argument(
         "--platform-facts",
         type=Path,
@@ -383,6 +456,7 @@ def main(argv: list[str] | None = None) -> int:
             args.working_tree,
             platform_facts=platform_facts,
             allow_merged=args.allow_merged,
+            user_checkout=args.user_checkout,
         )
         if args.compare:
             earlier = load_json(args.compare, "earlier snapshot")

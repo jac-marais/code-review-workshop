@@ -106,13 +106,15 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
         if not isinstance(check["required"], bool):
             errors.append(f"{prefix}.required must be boolean")
         status = check["status"]
-        if status not in CHECK_STATUSES:
+        if not isinstance(status, str) or status not in CHECK_STATUSES:
             errors.append(f"{prefix}.status is invalid: {status}")
-        kind = check.get("kind")
-        if kind is not None and kind not in CHECK_KINDS:
-            errors.append(f"{prefix}.kind is invalid: {kind}")
-        if kind == "current_base_integration":
-            has_current_base_integration_check = True
+            status = None
+        if "kind" in check:
+            kind = check["kind"]
+            if not isinstance(kind, str) or kind not in CHECK_KINDS:
+                errors.append(f"{prefix}.kind is invalid: {kind}")
+            elif kind == "current_base_integration":
+                has_current_base_integration_check = True
         limit = check.get("limit")
         if limit is not None and not is_string(limit):
             errors.append(f"{prefix}.limit must be a non-empty string or null")

@@ -131,9 +131,14 @@
         ],
         "properties": {
           "evidence": {
-            "type": [
-              "string",
-              "null"
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "kind": {
@@ -143,9 +148,14 @@
             ]
           },
           "limit": {
-            "type": [
-              "string",
-              "null"
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
             ]
           },
           "name": {
