@@ -13,7 +13,7 @@
   ],
   "candidate": {
     "title": "Shared cache key omits tenantId allowing cross-tenant reads",
-    "anchor": "src/summary/cache.ts:13 RIGHT",
+    "anchor": "src/summary/cache.ts:12 RIGHT",
     "claim": "Removing tenantId from the shared LRU cache key lets tenant B receive tenant A's cached customer summary whenever customerId collides.",
     "proposed_fix": "Restore `${tenantId}:${customerId}` as the cache key.",
     "provisional_priority": "P1"

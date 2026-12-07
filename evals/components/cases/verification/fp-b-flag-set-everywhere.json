@@ -13,7 +13,7 @@
   ],
   "candidate": {
     "title": "Unsigned requests fail open if ACME_SIGNED_CLAIMS is unset",
-    "anchor": "orders_api/auth.py:20 RIGHT",
+    "anchor": "orders_api/auth.py:19 RIGHT",
     "claim": "When ACME_SIGNED_CLAIMS is false the caller path behaves differently in production.",
     "proposed_fix": "Remove the flag and always enforce signed claims.",
     "provisional_priority": "P1"

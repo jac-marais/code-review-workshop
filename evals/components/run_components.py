@@ -120,6 +120,33 @@ def validate_diff_hunks(diff: str, label: str) -> list[str]:
     return errors
 
 
+def changed_right_lines(diff: str) -> dict[str, set[int]]:
+    """Return {path: {added RIGHT line numbers}} from a unified diff."""
+    added: dict[str, set[int]] = {}
+    current_path: str | None = None
+    right_line = 0
+    in_hunk = False
+    for line in diff.splitlines():
+        if line.startswith("+++ "):
+            raw = line[4:].strip()
+            current_path = raw[2:] if raw.startswith("b/") else raw
+            in_hunk = False
+            continue
+        match = HUNK_RE.match(line)
+        if match:
+            right_line = int(match.group(3))
+            in_hunk = True
+            continue
+        if not in_hunk or current_path is None:
+            continue
+        if line.startswith("+"):
+            added.setdefault(current_path, set()).add(right_line)
+            right_line += 1
+        elif line.startswith(" "):
+            right_line += 1
+    return added
+
+
 def validate_fixture(fixture: dict[str, Any]) -> list[str]:
     errors: list[str] = []
     label = fixture.get("id") or fixture.get("_path") or "<unknown>"
@@ -166,6 +193,20 @@ def validate_fixture(fixture: dict[str, Any]) -> list[str]:
             for key in ("title", "anchor", "claim", "proposed_fix", "provisional_priority"):
                 if not isinstance(candidate.get(key), str) or not candidate.get(key):
                     errors.append(f"{label}: candidate missing '{key}'")
+            # Every fixture except intentional out-of-diff / missing-path tests must anchor on an added line.
+            if (
+                isinstance(change, str)
+                and isinstance(candidate.get("anchor"), str)
+                and fixture.get("id") not in {"fp-a-preexisting-traceback", "fp-missing-path"}
+            ):
+                anchor_match = re.match(r"^([^:\s]+):(\d+)\s+RIGHT$", candidate["anchor"].strip())
+                if anchor_match:
+                    apath, aline = anchor_match.group(1), int(anchor_match.group(2))
+                    added = changed_right_lines(change)
+                    if aline not in added.get(apath, set()):
+                        errors.append(
+                            f"{label}: candidate anchor {candidate['anchor']!r} is not on an added line (added: {sorted(added.get(apath, set()))})"
+                        )
 
         dispositions = expected.get("disposition")
         if not isinstance(dispositions, list) or not dispositions:

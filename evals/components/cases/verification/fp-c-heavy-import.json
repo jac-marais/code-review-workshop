@@ -13,7 +13,7 @@
   ],
   "candidate": {
     "title": "Import pkg/config.InClusterNamespace instead of defining a constant",
-    "anchor": "cmd/worker/main.go:9 RIGHT",
+    "anchor": "cmd/worker/main.go:8 RIGHT",
     "claim": "inClusterNamespace duplicates pkg/config.InClusterNamespace across three binaries.",
     "proposed_fix": "Import pkg/config and reference config.InClusterNamespace.",
     "provisional_priority": "P3"
