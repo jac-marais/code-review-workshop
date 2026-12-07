@@ -4,16 +4,22 @@
 from __future__ import annotations
 
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
 
 from check_workshop import (
     ROOT,
+    check_external_text,
     check_harness_discoverability,
+    check_markdown,
+    check_privacy_terms,
     check_release_safeguards,
+    compile_privacy_patterns,
     is_within_root,
     is_working_output,
+    iter_candidate_paths,
     markdown_targets,
 )
 
@@ -44,6 +50,9 @@ class WorkingOutputTests(unittest.TestCase):
     def test_skips_review_artifacts(self) -> None:
         self.assertTrue(is_working_output(ROOT / "review-work" / "pr-reviews" / "report.md"))
 
+    def test_skips_local_directory(self) -> None:
+        self.assertTrue(is_working_output(ROOT / "local" / "consolidation" / "report.md", ROOT))
+
     def test_keeps_authored_text(self) -> None:
         self.assertFalse(is_working_output(ROOT / "library" / "glossary.md"))
 
@@ -61,17 +70,35 @@ class ReleaseSafeguardTests(unittest.TestCase):
             check_release_safeguards(errors, root, tracked_paths)
             return errors
 
-    def test_scans_the_candidate_tree_but_ignores_review_work_and_caches(self) -> None:
+    def test_scans_the_candidate_tree_but_ignores_local_review_work_and_caches(self) -> None:
         errors = self.check(
             {
                 "README.md": "portable text\n",
                 ".git/config": "/" + "Users/reviewer/private\n",
+                "local/notes.md": "/" + "Users/reviewer/private — dash\n",
                 "review-work/report.md": "/" + "Users/reviewer/private\n",
                 "node_modules/package.md": "/" + "Users/reviewer/private\n",
                 "cache/report.md": "/" + "Users/reviewer/private\n",
             }
         )
         self.assertEqual(errors, [])
+
+    def test_git_repo_ignores_gitignored_local_and_dash_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            subprocess.run(["git", "init", "-q", str(root)], check=True)
+            (root / ".gitignore").write_text("# Private data stays on this machine.\nlocal/\n", encoding="utf-8")
+            (root / "README.md").write_text("clean text\n", encoding="utf-8")
+            (root / "local").mkdir()
+            (root / "local" / "notes.md").write_text("/" + "Users/reviewer/private — dash\n", encoding="utf-8")
+            candidates = iter_candidate_paths(root)
+            rel_candidates = {p.relative_to(root) for p in candidates}
+            self.assertNotIn(Path("local/notes.md"), rel_candidates)
+            self.assertIn(Path("README.md"), rel_candidates)
+            errors: list[str] = []
+            check_release_safeguards(errors, root, candidates=candidates)
+            check_markdown(errors, root, candidates=candidates)
+            self.assertEqual(errors, [])
 
     def test_rejects_absolute_personal_path_in_portable_text(self) -> None:
         errors = self.check({"README.md": "See /" + "Users/reviewer/project.\n"})
@@ -131,6 +158,80 @@ class ReleaseSafeguardTests(unittest.TestCase):
         )
         self.assertTrue(any("tracked private raw source path" in error for error in errors))
         self.assertTrue(any("tracked private raw source file" in error for error in errors))
+
+
+class PrivacyScanTests(unittest.TestCase):
+    def test_reports_path_and_line_without_echoing_term(self) -> None:
+        secret_word = "cobaltcanary"
+        secret_repo = "acme-corp/internal-svc"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "local").mkdir()
+            terms = root / "local" / "privacy-terms.txt"
+            terms.write_text(f"# comment\n{secret_word}\n{secret_repo}\n", encoding="utf-8")
+            (root / "README.md").write_text(
+                f"line 1 ok\nline 2 mentions {secret_word.upper()}\nline 3 ok\nline 4 {secret_repo}\n",
+                encoding="utf-8",
+            )
+            errors: list[str] = []
+            check_privacy_terms(errors, root, terms_path=terms, require_terms=True)
+            self.assertEqual(
+                errors,
+                ["privacy term match: README.md:2", "privacy term match: README.md:4"],
+            )
+            joined = "\n".join(errors)
+            self.assertNotIn(secret_word, joined.lower())
+            self.assertNotIn(secret_repo, joined.lower())
+
+    def test_whole_word_matching_ignores_unrelated_substring(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            terms = root / "terms.txt"
+            terms.write_text("zephyr\n", encoding="utf-8")
+            (root / "README.md").write_text("unzephyred is fine\n", encoding="utf-8")
+            errors: list[str] = []
+            check_privacy_terms(errors, root, terms_path=terms, require_terms=True)
+            self.assertEqual(errors, [])
+
+    def test_require_privacy_terms_fails_when_missing_and_skips_with_notice_when_optional(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            missing = root / "local" / "privacy-terms.txt"
+            errors_req: list[str] = []
+            check_privacy_terms(errors_req, root, terms_path=missing, require_terms=True)
+            self.assertTrue(any("missing privacy terms file" in e for e in errors_req))
+
+            errors_opt: list[str] = []
+            notices: list[str] = []
+            check_privacy_terms(
+                errors_opt, root, terms_path=missing, require_terms=False, notices=notices
+            )
+            self.assertEqual(errors_opt, [])
+            self.assertEqual(len(notices), 1)
+
+    def test_empty_privacy_terms_file_passes_when_required(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            terms = root / "privacy-terms.txt"
+            terms.write_text("# intentionally empty\n", encoding="utf-8")
+            (root / "README.md").write_text("clean text\n", encoding="utf-8")
+            errors: list[str] = []
+            check_privacy_terms(errors, root, terms_path=terms, require_terms=True)
+            self.assertEqual(errors, [])
+
+    def test_scan_text_catches_privacy_term_and_local_path_without_leaking_term(self) -> None:
+        secret = "obsidiansecret"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            body = root / "pr-body.md"
+            body.write_text(f"Clean title\nMentions {secret}\nPath /" + "Users/alice/repo\n", encoding="utf-8")
+            patterns = compile_privacy_patterns([secret])
+            errors: list[str] = []
+            check_external_text(errors, body, patterns)
+            self.assertEqual(len(errors), 2)
+            self.assertTrue(any("privacy term match:" in e and ":2" in e for e in errors))
+            self.assertTrue(any("machine-local path in text:" in e and ":3" in e for e in errors))
+            self.assertNotIn(secret, "\n".join(errors))
 
 
 class HarnessDiscoverabilityTests(unittest.TestCase):

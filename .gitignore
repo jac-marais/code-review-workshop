@@ -1,3 +1,6 @@
+# Private data stays on this machine.
+local/
+
 # Case-specific reviews, PR storybooks, generated artifacts, clones, and worktrees
 # stay under the ignored repo-local review-work root.
 review-work/

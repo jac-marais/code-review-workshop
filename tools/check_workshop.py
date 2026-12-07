@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import os
 import re
@@ -14,10 +15,11 @@ from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_ROOT = ROOT / "library" / "raw"
-# Generated review output can quote machine paths and target-repository prose.
-# It is not part of a portable workshop release.
+# Generated review output and machine-local data can quote host paths and
+# private prose. They are never part of a portable public release.
 WORKING_DIRS = {
     ".git",
+    "local",
     "review-work",
     "node_modules",
     "__pycache__",
@@ -57,33 +59,68 @@ GENERATED_TEMPLATE_LINKS = {
 }
 
 
-def is_raw(path: Path) -> bool:
-    return path.is_relative_to(RAW_ROOT)
+def is_raw(path: Path, root: Path | None = None) -> bool:
+    raw_root = (root / "library" / "raw") if root is not None else RAW_ROOT
+    return path.is_relative_to(raw_root)
 
 
-def is_working_output(path: Path) -> bool:
-    return any(part in WORKING_DIRS for part in path.parts)
+def is_working_output(path: Path, root: Path | None = None) -> bool:
+    check_path = path
+    if root is not None:
+        try:
+            check_path = path.relative_to(root)
+        except ValueError:
+            check_path = path
+    return any(part in WORKING_DIRS for part in check_path.parts)
 
 
-def is_within_root(path: Path) -> bool:
+def is_within_root(path: Path, root: Path | None = None) -> bool:
+    base = (root or ROOT).resolve()
     try:
-        path.resolve().relative_to(ROOT)
+        path.resolve().relative_to(base)
     except ValueError:
         return False
     return True
 
 
+def git_committable_paths(root: Path) -> list[Path] | None:
+    """Return tracked and untracked-not-ignored paths when root is a Git worktree."""
+    if not (root / ".git").exists():
+        return None
+    result = subprocess.run(
+        ["git", "-C", str(root), "ls-files", "-co", "--exclude-standard", "-z"],
+        check=False,
+        capture_output=True,
+    )
+    if result.returncode != 0:
+        return None
+    paths: list[Path] = []
+    for raw_name in result.stdout.decode("utf-8", errors="surrogateescape").split("\0"):
+        if not raw_name:
+            continue
+        candidate = root / raw_name
+        if is_working_output(candidate, root):
+            continue
+        if candidate.is_symlink() or candidate.exists():
+            paths.append(candidate)
+    return sorted(set(paths))
+
+
 def iter_candidate_paths(root: Path) -> list[Path]:
-    """Return the real candidate tree without generated or VCS output."""
+    """Return the committable candidate tree without ignored, generated, or VCS output."""
+    git_paths = git_committable_paths(root)
+    if git_paths is not None:
+        return git_paths
+
     paths: list[Path] = []
     for directory, directories, files in os.walk(root, followlinks=False):
         current = Path(directory)
         directories[:] = [
-            name for name in directories if not is_working_output(current / name)
+            name for name in directories if not is_working_output(current / name, root)
         ]
         for name in files:
             path = current / name
-            if not is_working_output(path):
+            if not is_working_output(path, root):
                 paths.append(path)
         for name in directories:
             path = current / name
@@ -104,6 +141,8 @@ def read_portable_text(path: Path) -> str | None:
 
 def git_tracked_paths(root: Path) -> set[Path]:
     """Return tracked paths when the candidate tree is a Git repository."""
+    if not (root / ".git").exists():
+        return set()
     result = subprocess.run(
         ["git", "-C", str(root), "ls-files", "-z"],
         check=False,
@@ -115,15 +154,126 @@ def git_tracked_paths(root: Path) -> set[Path]:
     return {path for path in paths if (root / path).exists() or (root / path).is_symlink()}
 
 
+def load_privacy_terms(terms_path: Path) -> list[str]:
+    """Load non-empty, non-comment private terms from a local terms file."""
+    terms: list[str] = []
+    for raw_line in terms_path.read_text(encoding="utf-8").splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        terms.append(line)
+    return terms
+
+
+def compile_privacy_patterns(terms: list[str]) -> list[re.Pattern[str]]:
+    """Compile case-insensitive patterns for private terms."""
+    patterns: list[re.Pattern[str]] = []
+    for term in terms:
+        if "/" in term or any(ch.isspace() for ch in term):
+            patterns.append(re.compile(re.escape(term), re.IGNORECASE))
+        else:
+            patterns.append(
+                re.compile(
+                    rf"(?<![A-Za-z0-9_]){re.escape(term)}(?![A-Za-z0-9_])",
+                    re.IGNORECASE,
+                )
+            )
+    return patterns
+
+
+def privacy_match_lines(text: str, patterns: list[re.Pattern[str]]) -> list[int]:
+    """Return 1-based line numbers containing at least one privacy term match."""
+    if not patterns:
+        return []
+    matched_lines: list[int] = []
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        if any(pattern.search(line) for pattern in patterns):
+            matched_lines.append(line_no)
+    return matched_lines
+
+
+def check_privacy_terms(
+    errors: list[str],
+    root: Path | None = None,
+    *,
+    terms_path: Path | None = None,
+    require_terms: bool = False,
+    candidates: list[Path] | None = None,
+    notices: list[str] | None = None,
+) -> list[re.Pattern[str]] | None:
+    """Scan committable files for local private terms without echoing any term."""
+    candidate_root = root or ROOT
+    resolved_terms = terms_path or (candidate_root / "local" / "privacy-terms.txt")
+    if not resolved_terms.is_file():
+        if require_terms:
+            errors.append(f"missing privacy terms file: {resolved_terms}")
+        elif notices is not None:
+            notices.append(
+                f"privacy-terms scan skipped: file not found ({resolved_terms})"
+            )
+        return None
+
+    try:
+        terms = load_privacy_terms(resolved_terms)
+    except (OSError, UnicodeDecodeError) as exc:
+        errors.append(f"unreadable privacy terms file: {resolved_terms}: {exc}")
+        return None
+
+    patterns = compile_privacy_patterns(terms)
+    if not patterns:
+        return patterns
+
+    scan_paths = candidates if candidates is not None else iter_candidate_paths(candidate_root)
+    resolved_terms_abs = resolved_terms.resolve()
+    for path in scan_paths:
+        if path.is_symlink() or not path.is_file():
+            continue
+        if path.resolve() == resolved_terms_abs:
+            continue
+        text = read_portable_text(path)
+        if text is None:
+            continue
+        relative = path.relative_to(candidate_root)
+        for line_no in privacy_match_lines(text, patterns):
+            errors.append(f"privacy term match: {relative}:{line_no}")
+    return patterns
+
+
+def check_external_text(
+    errors: list[str],
+    text_path: Path,
+    patterns: list[re.Pattern[str]] | None,
+) -> None:
+    """Scan an external text file (such as a PR body) for local paths and privacy terms."""
+    if not text_path.is_file():
+        errors.append(f"scan-text file not found: {text_path}")
+        return
+    try:
+        text = text_path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        errors.append(f"unreadable scan-text file: {text_path}: {exc}")
+        return
+
+    for line_no, line in enumerate(text.splitlines(), start=1):
+        if LOCAL_MACHINE_PATH.search(line):
+            errors.append(f"machine-local path in text: {text_path}:{line_no}")
+    if patterns:
+        for line_no in privacy_match_lines(text, patterns):
+            errors.append(f"privacy term match: {text_path}:{line_no}")
+
+
 def check_release_safeguards(
-    errors: list[str], root: Path | None = None, tracked_paths: set[Path] | None = None
+    errors: list[str],
+    root: Path | None = None,
+    tracked_paths: set[Path] | None = None,
+    candidates: list[Path] | None = None,
 ) -> None:
     """Reject local, stale, and private material from a public release."""
     candidate_root = root or ROOT
-    candidates = iter_candidate_paths(candidate_root)
+    scan_paths = candidates if candidates is not None else iter_candidate_paths(candidate_root)
     tracked = tracked_paths if tracked_paths is not None else git_tracked_paths(candidate_root)
 
-    for path in candidates:
+    for path in scan_paths:
         relative = path.relative_to(candidate_root)
         if path.is_symlink():
             target = os.readlink(path)
@@ -213,37 +363,45 @@ def markdown_targets(text: str) -> list[str]:
     return targets
 
 
-def check_json(errors: list[str]) -> None:
-    for path in sorted(ROOT.rglob("*.json")):
-        if is_working_output(path):
+def check_json(
+    errors: list[str], root: Path | None = None, candidates: list[Path] | None = None
+) -> None:
+    candidate_root = root or ROOT
+    scan_paths = candidates if candidates is not None else iter_candidate_paths(candidate_root)
+    for path in scan_paths:
+        if path.suffix != ".json" or path.is_symlink() or not path.is_file():
             continue
-        if not is_within_root(path):
-            errors.append(f"out-of-workshop JSON file: {path.relative_to(ROOT)}")
+        if not is_within_root(path, candidate_root):
+            errors.append(f"out-of-workshop JSON file: {path.relative_to(candidate_root)}")
             continue
         try:
             json.loads(path.read_text(encoding="utf-8"))
         except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-            errors.append(f"invalid JSON: {path.relative_to(ROOT)}: {exc}")
+            errors.append(f"invalid JSON: {path.relative_to(candidate_root)}: {exc}")
 
 
-def check_markdown(errors: list[str]) -> None:
-    for path in sorted(ROOT.rglob("*.md")):
-        if is_working_output(path):
+def check_markdown(
+    errors: list[str], root: Path | None = None, candidates: list[Path] | None = None
+) -> None:
+    candidate_root = root or ROOT
+    scan_paths = candidates if candidates is not None else iter_candidate_paths(candidate_root)
+    for path in scan_paths:
+        if path.suffix != ".md" or path.is_symlink() or not path.is_file():
             continue
-        if not is_within_root(path):
-            errors.append(f"out-of-workshop Markdown file: {path.relative_to(ROOT)}")
+        if not is_within_root(path, candidate_root):
+            errors.append(f"out-of-workshop Markdown file: {path.relative_to(candidate_root)}")
             continue
         try:
             text = path.read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as exc:
-            errors.append(f"unreadable Markdown: {path.relative_to(ROOT)}: {exc}")
+            errors.append(f"unreadable Markdown: {path.relative_to(candidate_root)}: {exc}")
             continue
 
-        if not is_raw(path):
+        if not is_raw(path, candidate_root):
             if "—" in text or "–" in text:
-                errors.append(f"dash character in authored text: {path.relative_to(ROOT)}")
+                errors.append(f"dash character in authored text: {path.relative_to(candidate_root)}")
             if PLACEHOLDER.search(text):
-                errors.append(f"unresolved template placeholder: {path.relative_to(ROOT)}")
+                errors.append(f"unresolved template placeholder: {path.relative_to(candidate_root)}")
 
         for target in markdown_targets(text):
             target = target.strip()
@@ -253,16 +411,16 @@ def check_markdown(errors: list[str]) -> None:
             if not target:
                 continue
             linked = (path.parent / unquote(target)).resolve()
-            if not is_within_root(linked):
+            if not is_within_root(linked, candidate_root):
                 errors.append(
-                    f"out-of-workshop local link: {path.relative_to(ROOT)} -> {target}"
+                    f"out-of-workshop local link: {path.relative_to(candidate_root)} -> {target}"
                 )
                 continue
             if path.parent.name == "templates" and Path(target).name in GENERATED_TEMPLATE_LINKS:
                 continue
             if not linked.exists():
                 errors.append(
-                    f"broken local link: {path.relative_to(ROOT)} -> {target}"
+                    f"broken local link: {path.relative_to(candidate_root)} -> {target}"
                 )
 
 
@@ -272,8 +430,8 @@ def check_harness_discoverability(errors: list[str], root: Path | None = None) -
     A workshop whose skills and instructions are invisible to the agent passes
     every other check here while doing nothing, so this runs first among equals.
     """
-    ROOT = root or globals()["ROOT"]
-    skills = ROOT / ".agents" / "skills"
+    candidate_root = root or ROOT
+    skills = candidate_root / ".agents" / "skills"
     if not skills.is_dir():
         errors.append("no .agents/skills directory: nothing is mounted")
         return
@@ -282,7 +440,7 @@ def check_harness_discoverability(errors: list[str], root: Path | None = None) -
     if not mounted:
         errors.append("no skill under .agents/skills has a SKILL.md")
 
-    claude_skills = ROOT / ".claude" / "skills"
+    claude_skills = candidate_root / ".claude" / "skills"
     if not claude_skills.exists():
         errors.append(
             "missing .claude/skills: Claude Code reads skills from there, so "
@@ -295,8 +453,8 @@ def check_harness_discoverability(errors: list[str], root: Path | None = None) -
             "so a harness sees a different skill set than the workshop mounts"
         )
 
-    agents_md = ROOT / "AGENTS.md"
-    claude_md = ROOT / "CLAUDE.md"
+    agents_md = candidate_root / "AGENTS.md"
+    claude_md = candidate_root / "CLAUDE.md"
     if not agents_md.is_file():
         errors.append("missing AGENTS.md: the workshop states no authority or routing")
     elif not claude_md.exists():
@@ -308,12 +466,50 @@ def check_harness_discoverability(errors: list[str], root: Path | None = None) -
         errors.append("CLAUDE.md does not resolve to AGENTS.md, so the two can drift apart")
 
 
-def main() -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--privacy-terms",
+        type=Path,
+        default=None,
+        help="Path to local privacy-terms.txt (defaults to <repo>/local/privacy-terms.txt).",
+    )
+    parser.add_argument(
+        "--require-privacy-terms",
+        action="store_true",
+        help="Fail if the privacy terms file does not exist.",
+    )
+    parser.add_argument(
+        "--scan-text",
+        type=Path,
+        action="append",
+        default=[],
+        help="Additional text file (such as a PR body) to scan for privacy terms and local paths.",
+    )
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
     errors: list[str] = []
+    notices: list[str] = []
+    candidates = iter_candidate_paths(ROOT)
     check_harness_discoverability(errors)
-    check_release_safeguards(errors)
-    check_json(errors)
-    check_markdown(errors)
+    check_release_safeguards(errors, candidates=candidates)
+    patterns = check_privacy_terms(
+        errors,
+        terms_path=args.privacy_terms,
+        require_terms=args.require_privacy_terms,
+        candidates=candidates,
+        notices=notices,
+    )
+    for text_path in args.scan_text:
+        check_external_text(errors, text_path, patterns)
+    check_json(errors, candidates=candidates)
+    check_markdown(errors, candidates=candidates)
+
+    for notice in notices:
+        print(notice, file=sys.stderr)
     if errors:
         for error in errors:
             print(error, file=sys.stderr)

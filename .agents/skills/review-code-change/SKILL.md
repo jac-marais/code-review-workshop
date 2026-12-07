@@ -36,7 +36,7 @@ If the input contains two or more linked pull requests, stop and route to the st
 ## Run The Workflow
 
 1. Capture the user-checkout status and the exact requested scope.
-2. Freeze repository identity, revisions, merge bases, platform facts, discussions, and commentable lines. For a pull request, set the main review chat title to `<author name>: <2–5-word change summary>`.
+2. Freeze repository identity, revisions, merge bases, platform facts, discussions, and commentable lines. For a pull request, set the main review chat title to `<author name>: <two- to five-word change summary>`.
 3. Reconcile the platform file inventory with the complete local Git inventory.
 4. When the change exceeds one reviewer's context, cluster it by feature, write per-lane questions, and build one shared facts brief every workbench reads. Settle open questions several lanes share before launch. Write the fan-out plan: five workbench agents, plus an extra cluster pass only for a named risk.
 5. Account for every changed file and inspect each complete logical change in bounded chunks.
