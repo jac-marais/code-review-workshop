@@ -52,6 +52,8 @@ Score each comment `pass` or `fail`:
 - Separates severity from confidence.
 - Uses plain language and comments on code, not the author.
 - Contains no praise-only filler, style preference, unsupported claim, invented line, or unrelated anchor.
+- Matches its delivery voice: `auto` findings end with the canonical signature line, `personal` findings carry plain prose with no severity tag or signature, and approvals are empty or one unsigned line.
+- Reflects post-verdict edits in `review-result.json` and `candidate-ledger.jsonl`, with posting-plan count matching posted comments and typed checks agreeing with `review_status`.
 
 ## Trial Record
 

@@ -197,12 +197,17 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
             errors.append(f"{prefix} must be an object")
             continue
         required = {"issue_id", "priority", "path", "side", "line", "body"}
-        allowed = required | {"pull_request"}
+        allowed = required | {"pull_request", "voice"}
         if required - comment.keys():
             errors.append(f"{prefix} is missing required fields")
             continue
         if set(comment) - allowed:
             errors.append(f"{prefix} has unexpected fields")
+        if "voice" in comment and (
+            not isinstance(comment["voice"], str)
+            or comment["voice"] not in {"auto", "personal"}
+        ):
+            errors.append(f"{prefix}.voice is invalid")
         issue_id = comment["issue_id"]
         if not is_string(issue_id):
             errors.append(f"{prefix}.issue_id must be a non-empty string")

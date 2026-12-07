@@ -311,6 +311,12 @@
               "LEFT",
               "RIGHT"
             ]
+          },
+          "voice": {
+            "enum": [
+              "auto",
+              "personal"
+            ]
           }
         },
         "required": [
