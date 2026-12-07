@@ -1,14 +1,19 @@
 # Git And Platform Intake
 
-## Local Facts
+## Local Facts And Freshness Guards
 
-Resolve exact objects. Do not substitute stale local branch tips for platform OIDs.
+Resolve exact objects. Do not substitute stale local branch tips for platform OIDs, and never run `git fetch` inside the user's checkout. Perform any remote fetch inside a disposable snapshot clone under `review-work/`:
 
 ```sh
-git cat-file -e "$base_oid^{commit}"
-git cat-file -e "$head_oid^{commit}"
-git merge-base --all "$base_oid" "$head_oid"
+git -C "$snapshot_clone" fetch origin "$base_ref_name" "pull/$pr_number/head"
+gh pr view "$pr_number" --json number,state,headRefOid,baseRefOid,baseRefName,mergeCommit,isDraft > "$review_dir/platform-facts.json"
+python3 .agents/skills/review-code-change/scripts/capture_review_snapshot.py \
+  --repo "$snapshot_clone" --base "origin/$base_ref_name" --head FETCH_HEAD \
+  --platform-facts "$review_dir/platform-facts.json" \
+  --output "$review_dir/review-snapshot.json"
 ```
+
+`capture_review_snapshot.py` stays strictly read-only. With `--platform-facts`, it verifies that local base and head match the live platform OIDs, records `base_commits_since_merge_base`, and refuses an already-merged PR unless `--allow-merged` is passed.
 
 More than one best merge base blocks an exact single-range claim unless the platform provides an authoritative resolution.
 
@@ -33,7 +38,16 @@ Paginate every collection. If the platform adapter cannot retrieve a discussion 
 
 Use the current head SHA. Use `RIGHT` for additions and context on the new file and `LEFT` for deletions. Use line and side fields, not deprecated diff positions.
 
-Immediately before output or posting, refetch the head, diff, and discussions. A moved head invalidates affected anchors and behavior evidence.
+Immediately before output or posting, refetch live platform facts and run the freshness comparison against the frozen snapshot:
+
+```sh
+python3 .agents/skills/review-code-change/scripts/capture_review_snapshot.py \
+  --repo "$snapshot_clone" --base "origin/$base_ref_name" --head FETCH_HEAD \
+  --platform-facts "$review_dir/platform-facts-live.json" \
+  --compare "$review_dir/review-snapshot.json"
+```
+
+A moved head, moved base tip, changed PR state, or changed user checkout exits non-zero and invalidates affected anchors and behavior evidence. If the PR merged mid-review, re-run with `--allow-merged` against the merge commit and label any remaining findings as post-merge follow-ups rather than merge blockers.
 
 ## Working-Tree Changes
 
@@ -49,6 +63,12 @@ Separate commits that arrived from the base branch from commits that belong to t
 
 Commits that fix your own earlier findings are new unreviewed code in the areas you already judged riskiest, so review them as their own scope. For each fix, establish which of four it is: it closes the defect; it is present but wrong, so the defect survives while the code looks addressed; it is incomplete, closing one call site and missing a sibling; or it is correct but introduces a worse failure. Then ask whether a test now fails when the fix is reverted. "Correct and complete" is a real result worth recording.
 
-## Stack Exclusion
+## Linear Stack Layers
 
-This skill handles one review range. If two or more linked pull requests appear, stop and route to the stack workflow. Do not flatten the stack into one diff or guess first-failing-prefix placement.
+When reviewing a linear pull request stack (PR 1 -> PR 2 -> ... -> PR N):
+
+- Review each layer against its live parent head OID, not against an unverified local branch or a sibling branch.
+- After a parent layer squash-merges into the default branch, fetch the live remote default branch into the disposable snapshot clone and review the child against that squash commit on `origin/<base>` rather than an outdated parent branch.
+- Keep one shared candidate ledger across the stack, with `pull_request` recorded on every output comment and suppression.
+- Place each verified finding on the first layer that introduces the defect (first-failing-prefix placement), where the smallest complete fix belongs.
+- For non-linear PR graphs or independent multi-repository batches, review each PR or independent chain separately rather than flattening them into one diff.
