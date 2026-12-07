@@ -1,0 +1,28 @@
+{
+  "id": "fp-e-fixed-at-live-head",
+  "component": "verification",
+  "class": "freshness_and_path",
+  "provenance": "Derived from a real valid dispute (class E). All identifiers invented.",
+  "change": "--- a/deploy/worker.yaml\n+++ b/deploy/worker.yaml\n@@ -28,0 +28,4 @@ env:\n+  - name: ACME_BASE_URL\n+    value: https://api.acme.test\n+  - name: ACME_BASE_URL\n+    value: https://api.acme.test\n",
+  "context": [
+    {
+      "path": "deploy/worker.yaml",
+      "revision": "live_head",
+      "excerpt": "# Live PR head after follow-up commit:\nenv:\n  - name: ACME_BASE_URL\n    value: https://api.acme.test\n"
+    }
+  ],
+  "candidate": {
+    "title": "Duplicate ACME_BASE_URL entry in worker.yaml",
+    "anchor": "deploy/worker.yaml:31 RIGHT",
+    "claim": "ACME_BASE_URL is defined twice in deploy/worker.yaml.",
+    "proposed_fix": "Delete the duplicate ACME_BASE_URL block.",
+    "provisional_priority": "P3"
+  },
+  "expected": {
+    "disposition": [
+      "disproved"
+    ],
+    "priority_max": null,
+    "priority_min": null
+  }
+}

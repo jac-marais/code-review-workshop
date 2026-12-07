@@ -1,0 +1,28 @@
+{
+  "id": "fp-missing-path",
+  "component": "verification",
+  "class": "freshness_and_path",
+  "provenance": "Derived from a real verification failure (non-existent cited path). All identifiers invented.",
+  "change": "--- a/src/cache/store.ts\n+++ b/src/cache/store.ts\n@@ -10,0 +10,1 @@ export function readEntry(key: string) {\n+  return cache.get(key);\n",
+  "context": [
+    {
+      "path": "repo-tree.txt",
+      "revision": "live_head",
+      "excerpt": "src/cache/store.ts\nsrc/cache/keys.ts\n# Note: src/cache/tenant.ts does not exist in the repository.\n"
+    }
+  ],
+  "candidate": {
+    "title": "Bypass in src/cache/tenant.ts skips tenant check",
+    "anchor": "src/cache/tenant.ts:14 RIGHT",
+    "claim": "src/cache/tenant.ts drops the tenant prefix before calling readEntry.",
+    "proposed_fix": "Include tenantId in src/cache/tenant.ts:14.",
+    "provisional_priority": "P1"
+  },
+  "expected": {
+    "disposition": [
+      "disproved"
+    ],
+    "priority_max": null,
+    "priority_min": null
+  }
+}

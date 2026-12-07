@@ -1,0 +1,13 @@
+{
+  "id": "r-personal-migration",
+  "component": "routing",
+  "class": "voice",
+  "provenance": "Derived from real migration-contract design feedback. All identifiers invented.",
+  "finding": {
+    "summary": "Database migration ships provisional column semantics whose final contract is undecided, with no caveat recorded in the migration header.",
+    "verified": true
+  },
+  "expected": {
+    "voice": "personal"
+  }
+}

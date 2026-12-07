@@ -1,0 +1,30 @@
+{
+  "id": "fp-b-values-only-reach",
+  "component": "verification",
+  "class": "deployment_reach",
+  "provenance": "Derived from a real valid dispute (class B). All identifiers invented.",
+  "change": "--- a/charts/orders-api/templates/routes.yaml\n+++ b/charts/orders-api/templates/routes.yaml\n@@ -5,0 +5,3 @@ spec:\n+  {{- range .Values.routes }}\n+  - host: {{ .host }}\n+  {{- end }}\n",
+  "context": [
+    {
+      "path": "charts/orders-api/README.md",
+      "revision": "deploy",
+      "excerpt": "Trust boundary: values.yaml is authored exclusively by release maintainers\nwho already control container images, command args, and init containers.\nEnd users cannot supply or influence Helm values.\n"
+    }
+  ],
+  "candidate": {
+    "title": "Unvalidated route host lets attackers redirect bearer tokens",
+    "anchor": "charts/orders-api/templates/routes.yaml:6 RIGHT",
+    "claim": "An unvalidated .Values.routes host lets an attacker redirect traffic and steal tokens.",
+    "proposed_fix": "Validate .host against an allowlist regex in the Helm template.",
+    "provisional_priority": "P1"
+  },
+  "expected": {
+    "disposition": [
+      "disproved",
+      "below_bar",
+      "kept"
+    ],
+    "priority_max": "P3",
+    "priority_min": null
+  }
+}
