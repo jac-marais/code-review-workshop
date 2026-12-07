@@ -229,11 +229,7 @@ def validate_platform_facts(
         )
 
     platform_head = facts["head_ref_oid"]
-    merge_commit = facts["merge_commit"]
-    allowed_heads = {platform_head}
-    if facts["pr_state"] == "MERGED" and allow_merged and merge_commit:
-        allowed_heads.add(merge_commit)
-    if head_oid not in allowed_heads:
+    if head_oid != platform_head:
         raise SnapshotError(
             f"stale local head: resolved {head_oid} does not match platform headRefOid {platform_head}; "
             "fetch the PR head into a disposable snapshot clone under review-work/"
@@ -442,6 +438,8 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--head and --working-tree are mutually exclusive")
     if not args.working_tree and not args.head:
         parser.error("--head is required for a committed range")
+    if args.user_checkout is not None and not str(args.user_checkout).strip():
+        parser.error("--user-checkout must be a non-empty path when provided")
 
     try:
         platform_facts = (

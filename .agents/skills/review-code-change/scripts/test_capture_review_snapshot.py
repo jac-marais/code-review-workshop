@@ -147,10 +147,13 @@ class CaptureSnapshotTests(unittest.TestCase):
                 )
             self.assertIn("missing from this checkout", str(missing_base_err.exception))
 
-    def test_platform_facts_rejects_merged_unless_allowed_and_accepts_distinct_merge_commit(self) -> None:
+    def test_platform_facts_rejects_merged_unless_allowed_and_keeps_pr_head_oid(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             repo, base_oid, head_oid = make_repo(directory)
             run(repo, "checkout", "main")
+            (repo / "teammate.ts").write_text("export const t = 1;\n", encoding="utf-8")
+            run(repo, "add", "teammate.ts")
+            run(repo, "commit", "-m", "teammate commit")
             run(repo, "merge", "--no-ff", "feature", "-m", "merge feature")
             merge_oid = run(repo, "rev-parse", "HEAD")
             self.assertNotEqual(merge_oid, head_oid)
@@ -164,15 +167,23 @@ class CaptureSnapshotTests(unittest.TestCase):
                 "mergeCommit": {"oid": merge_oid},
             }
             with self.assertRaises(SnapshotError) as merged_err:
-                build_snapshot(repo, base_oid, merge_oid, False, platform_facts=facts)
+                build_snapshot(repo, base_oid, head_oid, False, platform_facts=facts)
             self.assertIn("--allow-merged", str(merged_err.exception))
 
-            allowed_merge = build_snapshot(
-                repo, base_oid, merge_oid, False, platform_facts=facts, allow_merged=True
+            # Even with --allow-merged, passing mergeCommit instead of headRefOid is rejected
+            # because diffing against a merge commit pulls in unrelated base commits.
+            with self.assertRaises(SnapshotError) as bad_head_err:
+                build_snapshot(
+                    repo, base_oid, merge_oid, False, platform_facts=facts, allow_merged=True
+                )
+            self.assertIn("stale local head", str(bad_head_err.exception))
+
+            allowed = build_snapshot(
+                repo, base_oid, head_oid, False, platform_facts=facts, allow_merged=True
             )
-            self.assertEqual(allowed_merge["pr_state"], "MERGED")
-            self.assertEqual(allowed_merge["merge_commit"], merge_oid)
-            self.assertEqual(allowed_merge["changed_files"][0]["path"], "source.ts")
+            self.assertEqual(allowed["pr_state"], "MERGED")
+            self.assertEqual(allowed["merge_commit"], merge_oid)
+            self.assertEqual([f["path"] for f in allowed["changed_files"]], ["source.ts"])
 
     def test_user_checkout_is_tracked_separately_and_branch_ab_ignored(self) -> None:
         with tempfile.TemporaryDirectory() as snap_dir, tempfile.TemporaryDirectory() as user_dir:

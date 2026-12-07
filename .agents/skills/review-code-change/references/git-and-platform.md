@@ -11,12 +11,11 @@ git -C "$snapshot_clone" fetch origin \
 gh pr view "$pr_number" --json number,state,headRefOid,baseRefOid,baseRefName,mergeCommit,isDraft > "$review_dir/platform-facts.json"
 python3 .agents/skills/review-code-change/scripts/capture_review_snapshot.py \
   --repo "$snapshot_clone" --base "origin/$base_ref_name" --head refs/review/pr-head \
-  --user-checkout "$user_checkout" \
   --platform-facts "$review_dir/platform-facts.json" \
   --output "$review_dir/review-snapshot.json"
 ```
 
-`capture_review_snapshot.py` stays strictly read-only (`GIT_OPTIONAL_LOCKS=0`). With `--platform-facts`, it requires live `headRefOid`, `baseRefOid`, and `state`; verifies that local head matches `headRefOid` and that resolved `--base` includes `baseRefOid` (catching stale local branches while allowing live `origin/<base>` tips that advanced past the PR's last sync); records `base_commits_since_merge_base`; and refuses an already-merged PR unless `--allow-merged` is passed. Pass `--user-checkout` when `--repo` is a snapshot clone so user-checkout status is tracked separately.
+`capture_review_snapshot.py` stays strictly read-only (`GIT_OPTIONAL_LOCKS=0`). With `--platform-facts`, it requires live `headRefOid`, `baseRefOid`, and `state`; verifies that local head matches `headRefOid` and that resolved `--base` includes `baseRefOid` (catching stale local bases while allowing live `origin/<base>` tips that advanced past the PR's last sync); records `base_commits_since_merge_base`; and refuses an already-merged PR unless `--allow-merged` is passed. Add `--user-checkout "$user_checkout"` only when a local user checkout exists and `--repo` is a snapshot clone, so user-checkout status is tracked separately.
 
 More than one best merge base blocks an exact single-range claim unless the platform provides an authoritative resolution.
 
@@ -50,12 +49,11 @@ git -C "$snapshot_clone" fetch origin \
 gh pr view "$pr_number" --json number,state,headRefOid,baseRefOid,baseRefName,mergeCommit,isDraft > "$review_dir/platform-facts-live.json"
 python3 .agents/skills/review-code-change/scripts/capture_review_snapshot.py \
   --repo "$snapshot_clone" --base "origin/$base_ref_name" --head refs/review/pr-head \
-  --user-checkout "$user_checkout" \
   --platform-facts "$review_dir/platform-facts-live.json" \
   --compare "$review_dir/review-snapshot.json"
 ```
 
-A moved head, moved base tip, changed PR state, or changed user checkout exits non-zero and invalidates affected anchors and behavior evidence. If the PR merged mid-review, re-run with `--allow-merged` keeping `--head` at `headRefOid` (or the merge commit) and `--base` at the pre-merge base commit (`baseRefOid` or `<merge_commit>~1`) so the range stays non-empty, and label any remaining findings as post-merge follow-ups rather than merge blockers.
+A moved head, moved base tip, changed PR state, or changed user checkout exits non-zero and invalidates affected anchors and behavior evidence (pass `--user-checkout "$user_checkout"` on both calls when a local user checkout exists). If the PR merged mid-review, re-run with `--allow-merged`, keep `--head` at `refs/review/pr-head` (the PR's `headRefOid`), and set `--base` to the pre-merge base (`baseRefOid` or `<merge_commit>~1`). Never use the merge commit as `--head`: on a rebase merge, `<merge_commit>~1` is the PR's second-to-last commit, and against a lagging `baseRefOid` it pulls in unrelated base commits. Label any remaining findings as post-merge follow-ups rather than merge blockers.
 
 ## Working-Tree Changes
 
