@@ -404,6 +404,12 @@ def load_json(path: Path, label: str) -> dict[str, Any]:
     return data
 
 
+def non_empty_path(value: str) -> Path:
+    if not value.strip():
+        raise argparse.ArgumentTypeError("must be a non-empty path when provided")
+    return Path(value)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repo", required=True, type=Path)
@@ -412,7 +418,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--working-tree", action="store_true")
     parser.add_argument(
         "--user-checkout",
-        type=Path,
+        type=non_empty_path,
         default=None,
         help="Optional user checkout path to monitor separately when --repo is a disposable snapshot clone.",
     )
@@ -438,8 +444,6 @@ def main(argv: list[str] | None = None) -> int:
         parser.error("--head and --working-tree are mutually exclusive")
     if not args.working_tree and not args.head:
         parser.error("--head is required for a committed range")
-    if args.user_checkout is not None and not str(args.user_checkout).strip():
-        parser.error("--user-checkout must be a non-empty path when provided")
 
     try:
         platform_facts = (

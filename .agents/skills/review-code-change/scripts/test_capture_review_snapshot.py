@@ -208,6 +208,24 @@ class CaptureSnapshotTests(unittest.TestCase):
             drifts = compare_snapshots(earlier, later)
             self.assertTrue(any("user_checkout_status changed" in d for d in drifts))
 
+    def test_empty_user_checkout_flag_exits_with_argparse_error(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repo, base_oid, head_oid = make_repo(directory)
+            with self.assertRaises(SystemExit) as ctx:
+                main(
+                    [
+                        "--repo",
+                        str(repo),
+                        "--base",
+                        base_oid,
+                        "--head",
+                        head_oid,
+                        "--user-checkout",
+                        "",
+                    ]
+                )
+            self.assertEqual(ctx.exception.code, 2)
+
     def test_compare_exits_nonzero_on_moved_head(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             repo, base_oid, head_oid = make_repo(directory)
