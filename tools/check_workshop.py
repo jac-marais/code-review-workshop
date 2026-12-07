@@ -279,6 +279,21 @@ def redact_error_paths(errors: list[str], redacted_labels: dict[Path, str]) -> l
     return sanitized
 
 
+def redact_privacy_terms(
+    errors: list[str], patterns: list[re.Pattern[str]] | None
+) -> list[str]:
+    """Mask any privacy term quoted inside error messages such as link targets."""
+    if not patterns:
+        return errors
+    sanitized: list[str] = []
+    for err in errors:
+        updated = err
+        for pattern in patterns:
+            updated = pattern.sub("[redacted]", updated)
+        sanitized.append(updated)
+    return sanitized
+
+
 def check_external_text(
     errors: list[str],
     text_path: Path,
@@ -549,7 +564,7 @@ def main(argv: list[str] | None = None) -> int:
         check_external_text(errors, text_path, patterns)
     check_json(errors, candidates=candidates)
     check_markdown(errors, candidates=candidates)
-    errors = redact_error_paths(errors, redacted_labels)
+    errors = redact_privacy_terms(redact_error_paths(errors, redacted_labels), patterns)
 
     for notice in notices:
         print(notice, file=sys.stderr)

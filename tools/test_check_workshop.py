@@ -135,6 +135,23 @@ class ReleaseSafeguardTests(unittest.TestCase):
             self.assertTrue(any("privacy term match: candidate #" in e and e.endswith(":1") for e in sanitized))
             self.assertNotIn(secret, "\n".join(sanitized).lower())
 
+    def test_redacts_privacy_terms_in_markdown_link_targets(self) -> None:
+        secret = "cobaltcanary"
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "README.md").write_text(
+                f"[notes](../{secret}-repo/notes.md)\n[x](missing_{secret}.md)\n",
+                encoding="utf-8",
+            )
+            errors: list[str] = []
+            check_markdown(errors, root)
+            patterns = compile_privacy_patterns([secret])
+            from check_workshop import redact_privacy_terms
+            sanitized = redact_privacy_terms(errors, patterns)
+            self.assertEqual(len(sanitized), 2)
+            self.assertTrue(all("[redacted]" in e for e in sanitized))
+            self.assertNotIn(secret, "\n".join(sanitized).lower())
+
     def test_rejects_absolute_personal_path_in_portable_text(self) -> None:
         errors = self.check({"README.md": "See /" + "Users/reviewer/project.\n"})
         self.assertTrue(any("machine-local path" in error for error in errors))
