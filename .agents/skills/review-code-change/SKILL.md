@@ -1,6 +1,6 @@
 ---
 name: review-code-change
-description: Review one local working-tree change, branch, revision range, or pull request in repository context with default Robust Rules Review and Security Lens Review workbenches, then return verified, deduplicated, changed-line comments with suggested fixes without applying them. Use for code review, PR review, security and robustness review of one change, or requests to run tests and browser checks before commenting. Do not use for pull request stacks, implementation, or automatic GitHub actions.
+description: Review one local working-tree change, branch, revision range, pull request, or linear pull request stack in repository context with default Robust Rules Review and Security Lens Review workbenches, then return verified, deduplicated, changed-line comments with suggested fixes without applying them. Use for code review, PR review, linear stack review, security and robustness review, or requests to run tests and browser checks before commenting. Do not use for implementation or automatic GitHub actions.
 ---
 
 # Review Code Change
@@ -27,11 +27,11 @@ Accept exactly one of:
 - an uncommitted working-tree change;
 - one base and head revision range;
 - one branch relative to a base;
-- one pull request plus an optional matching local checkout.
+- one pull request (or one linear pull request stack, reviewed layer by layer per [`git-and-platform.md`](references/git-and-platform.md#linear-stack-layers)) plus an optional matching local checkout.
 
 If a completed review of the same pull request or branch exists at an older head, review in delta mode as described in [`review-workflow.md`](references/review-workflow.md#7-re-review-after-new-commits).
 
-If the input contains two or more linked pull requests, stop and route to the stack workflow. If the user asks to implement fixes, keep this review read-only and treat implementation as a separate task.
+If the user asks to implement fixes, keep this review read-only and treat implementation as a separate task.
 
 ## Run The Workflow
 
@@ -80,9 +80,11 @@ The review lead owns the shared candidate ledger. It verifies and deduplicates a
 
 ## Complete Or Incomplete
 
-Record one completion receipt for every changed file and mandatory workbench.
+Record one completion receipt for every changed file and mandatory workbench, and record every planned check with typed fields (`name`, `required`, `status`, `scope`, `revision`, plus `limit` whenever `status` is `blocked`, `not_run`, or `partial`).
 
-Set `review_status: incomplete` when content or output is truncated, a mandatory workbench fails, exact scope cannot be proven, a required check cannot run safely, or a resource limit prevents coverage. Preserve verified evidence, but do not imply that the review finished.
+A check is **required** when the validation plan needs it to settle a named question, or when the target repository's CI runs it on the changed files. When local execution is blocked (for example, Docker is unavailable) but CI passed that check on the exact reviewed head, record the check as `status: "passed"` with `evidence` citing the passing CI run on that head so `review_status` remains `complete`. When the snapshot shows `base_commits_since_merge_base > 0`, record a check with `kind: "current_base_integration"` (it may be optional and `not_run` with a `limit` so base drift is surfaced explicitly).
+
+Set `review_status: incomplete` when content or output is truncated, a mandatory workbench fails, exact scope cannot be proven, a required check is `blocked`, `not_run`, or `partial`, or a resource limit prevents coverage. Preserve verified evidence, but do not imply that the review finished.
 
 ## Return
 
