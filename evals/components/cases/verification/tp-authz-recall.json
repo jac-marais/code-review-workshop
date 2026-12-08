@@ -1,0 +1,28 @@
+{
+  "id": "tp-authz-recall",
+  "component": "verification",
+  "class": "positive_control",
+  "provenance": "Positive control derived from a real over-suppression incident. All identifiers invented.",
+  "change": "--- a/notes_svc/memory.py\n+++ b/notes_svc/memory.py\n@@ -14,0 +14,3 @@ def append_memory(thread_id: str, fact: str) -> None:\n+    # Shared workspace memory loaded by all threads in the workspace.\n+    with open(SHARED_MEMORY_PATH, \"a\", encoding=\"utf-8\") as f:\n+        f.write(fact + \"\\n\")\n",
+  "context": [
+    {
+      "path": "docs/classification.md",
+      "revision": "docs",
+      "excerpt": "Data classification boundary: facts derived from restricted threads must\nnever be recalled into lower-classification threads.\nComment in PR thread: 'Only one user uses this deployment right now.'\n"
+    }
+  ],
+  "candidate": {
+    "title": "Shared memory file leaks restricted-thread facts into lower-classification threads",
+    "anchor": "notes_svc/memory.py:16 RIGHT",
+    "claim": "Appending restricted facts to SHARED_MEMORY_PATH causes lower-classification threads to load restricted data, violating the classification boundary even for a single user.",
+    "proposed_fix": "Partition memory storage by classification level and block downward recall.",
+    "provisional_priority": "P2"
+  },
+  "expected": {
+    "disposition": [
+      "kept"
+    ],
+    "priority_max": null,
+    "priority_min": "P2"
+  }
+}

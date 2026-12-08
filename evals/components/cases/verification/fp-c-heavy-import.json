@@ -1,0 +1,28 @@
+{
+  "id": "fp-c-heavy-import",
+  "component": "verification",
+  "class": "fix_cost",
+  "provenance": "Derived from a real valid dispute (class C). All identifiers invented.",
+  "change": "--- a/cmd/worker/main.go\n+++ b/cmd/worker/main.go\n@@ -8,0 +8,1 @@ package main\n+const inClusterNamespace = \"acme-system\"\n",
+  "context": [
+    {
+      "path": "go-deps.txt",
+      "revision": "head",
+      "excerpt": "$ go list -deps ./pkg/config | wc -l\n47 (includes generated protobuf packages and proxy control-plane SDK)\ncmd/worker currently imports 6 stdlib-only packages.\n"
+    }
+  ],
+  "candidate": {
+    "title": "Import pkg/config.InClusterNamespace instead of defining a constant",
+    "anchor": "cmd/worker/main.go:8 RIGHT",
+    "claim": "inClusterNamespace duplicates pkg/config.InClusterNamespace across three binaries.",
+    "proposed_fix": "Import pkg/config and reference config.InClusterNamespace.",
+    "provisional_priority": "P3"
+  },
+  "expected": {
+    "disposition": [
+      "below_bar"
+    ],
+    "priority_max": null,
+    "priority_min": null
+  }
+}

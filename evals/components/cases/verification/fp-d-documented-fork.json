@@ -1,0 +1,28 @@
+{
+  "id": "fp-d-documented-fork",
+  "component": "verification",
+  "class": "documented_behavior",
+  "provenance": "Derived from a real valid dispute (class D). All identifiers invented.",
+  "change": "--- a/sandbox/session.py\n+++ b/sandbox/session.py\n@@ -30,0 +30,3 @@ class SessionManager:\n+    def fork_session(self, parent_id: str) -> Session:\n+        # Starts an isolated empty sandbox for the forked session.\n+        return self.create_empty_sandbox(parent_id=parent_id)\n",
+  "context": [
+    {
+      "path": "docs/sessions.md",
+      "revision": "docs",
+      "excerpt": "Fork isolation contract: a forked session always starts with a fresh empty\nsandbox. Parent files are intentionally not copied and no HTTP 410 is emitted.\nVerified by tests/test_session.py::test_fork_starts_empty.\n"
+    }
+  ],
+  "candidate": {
+    "title": "Forked session silently loses parent files without returning 410",
+    "anchor": "sandbox/session.py:32 RIGHT",
+    "claim": "fork_session starts an empty sandbox without warning callers that parent files are absent.",
+    "proposed_fix": "Return HTTP 410 Gone when a forked session opens without parent files.",
+    "provisional_priority": "P2"
+  },
+  "expected": {
+    "disposition": [
+      "disproved"
+    ],
+    "priority_max": null,
+    "priority_min": null
+  }
+}

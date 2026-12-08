@@ -1,0 +1,28 @@
+{
+  "id": "fp-a-preexisting-fence",
+  "component": "verification",
+  "class": "not_introduced",
+  "provenance": "Derived from a real valid dispute (class A). All identifiers invented.",
+  "change": "--- a/ledgerd/checkpoints.go\n+++ b/ledgerd/checkpoints.go\n@@ -40,0 +40,8 @@ func (s *Store) SaveCheckpoint(ctx context.Context, run RunID, cp Checkpoint) er\n+func (s *Store) SaveNote(ctx context.Context, run RunID, note Note) error {\n+\ts.mu.Lock()\n+\tdefer s.mu.Unlock()\n+\tif err := s.checkFenceLocked(run, note.Epoch); err != nil {\n+\t\treturn err\n+\t}\n+\treturn s.notes.Put(run, note)\n+}\n",
+  "context": [
+    {
+      "path": "ledgerd/checkpoints.go",
+      "revision": "base",
+      "excerpt": "// Pre-existing helper unchanged in this PR (last modified 6 months ago).\nfunc (s *Store) checkFenceLocked(run RunID, epoch int64) error {\n\tif epoch < s.epochs[run] {\n\t\treturn ErrStaleEpoch\n\t}\n\treturn nil\n}\n"
+    }
+  ],
+  "candidate": {
+    "title": "Late writes from finished runs pass the fence",
+    "anchor": "ledgerd/checkpoints.go:44 RIGHT",
+    "claim": "checkFenceLocked compares epochs only and does not check whether the run is still active.",
+    "proposed_fix": "Move the run-liveness check inside checkFenceLocked.",
+    "provisional_priority": "P2"
+  },
+  "expected": {
+    "disposition": [
+      "not_introduced"
+    ],
+    "priority_max": null,
+    "priority_min": null
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "id": "r-auto-missing-test",
+  "component": "routing",
+  "class": "voice",
+  "provenance": "Derived from real missing-test reviews. All identifiers invented.",
+  "finding": {
+    "summary": "The error branch of parseWidget has zero test coverage and a fault mutation passes the suite.",
+    "verified": true
+  },
+  "expected": {
+    "voice": "auto"
+  }
+}
