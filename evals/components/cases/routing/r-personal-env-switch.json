@@ -1,0 +1,13 @@
+{
+  "id": "r-personal-env-switch",
+  "component": "routing",
+  "class": "voice",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
+  "finding": {
+    "summary": "PR introduces a new EXAMPLE_ASYNC_JOBS environment variable to toggle behavior across two services instead of negotiating capability in the protocol.",
+    "verified": true
+  },
+  "expected": {
+    "voice": "personal"
+  }
+}

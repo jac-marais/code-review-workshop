@@ -3,9 +3,27 @@
 
 from __future__ import annotations
 
+import json
 import unittest
+from pathlib import Path
 
 from validate_review_result import WORKBENCHES, validate, validate_ledger
+
+
+REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+def valid_check(**overrides: object) -> dict:
+    check = {
+        "name": "unit-tests",
+        "required": True,
+        "status": "passed",
+        "scope": "src/source.ts unit tests",
+        "revision": "abc1234",
+        "evidence": "CI run 1001 passed on abc1234",
+    }
+    check.update(overrides)
+    return check
 
 
 def valid_result() -> dict:
@@ -30,13 +48,14 @@ def valid_result() -> dict:
         ],
         "suppressions": [],
         "cleared": [],
-        "checks": [],
+        "checks": [valid_check()],
         "blocking_limits": [],
         "completion_receipts": receipts,
     }
 
 
 SNAPSHOT = {
+    "base_commits_since_merge_base": 0,
     "changed_files": [
         {
             "path": "source.ts",
@@ -44,11 +63,37 @@ SNAPSHOT = {
             "left_ranges": [[2, 2]],
             "right_ranges": [[2, 3]],
         }
-    ]
+    ],
 }
 
 
 class ValidateReviewResultTests(unittest.TestCase):
+    def test_schema_copies_stay_identical(self) -> None:
+        root_schema = json.loads(
+            (REPO_ROOT / "schemas" / "review-result.schema.json").read_text(encoding="utf-8")
+        )
+        skill_schema = json.loads(
+            (
+                REPO_ROOT
+                / ".agents"
+                / "skills"
+                / "review-code-change"
+                / "references"
+                / "review-result.schema.json"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(root_schema, skill_schema)
+
+    def test_accepts_valid_voice_and_rejects_invalid_voice(self) -> None:
+        result = valid_result()
+        result["output_comments"][0]["voice"] = "auto"
+        self.assertEqual(validate(result, SNAPSHOT), [])
+        result["output_comments"][0]["voice"] = "personal"
+        self.assertEqual(validate(result, SNAPSHOT), [])
+        for bad_voice in ("bot", ["auto"], {"voice": "auto"}):
+            result["output_comments"][0]["voice"] = bad_voice
+            self.assertTrue(any(".voice is invalid" in item for item in validate(result, SNAPSHOT)))
+
     def test_accepts_complete_draft(self) -> None:
         self.assertEqual(validate(valid_result(), SNAPSHOT), [])
 
@@ -60,6 +105,73 @@ class ValidateReviewResultTests(unittest.TestCase):
             "limit": "truncated",
         }
         self.assertTrue(validate(result, SNAPSHOT))
+
+    def test_rejects_complete_when_required_check_is_blocked_or_not_run(self) -> None:
+        for bad_status in ("blocked", "not_run", "partial"):
+            result = valid_result()
+            result["checks"] = [
+                valid_check(status=bad_status, limit="Docker unavailable on host")
+            ]
+            errors = validate(result, SNAPSHOT)
+            self.assertTrue(
+                any("review_status cannot be complete" in item for item in errors),
+                f"expected complete rejection for status={bad_status}, got {errors}",
+            )
+
+    def test_accepts_blocked_optional_check_with_limit(self) -> None:
+        result = valid_result()
+        result["checks"] = [
+            valid_check(),
+            valid_check(
+                name="local-e2e",
+                required=False,
+                status="blocked",
+                limit="Docker unavailable locally; unit tests covered on CI",
+            ),
+        ]
+        self.assertEqual(validate(result, SNAPSHOT), [])
+
+    def test_rejects_non_passed_check_without_limit(self) -> None:
+        result = valid_result()
+        result["review_status"] = "incomplete"
+        result["blocking_limits"] = ["sandbox blocked"]
+        result["checks"] = [valid_check(status="blocked")]
+        errors = validate(result, SNAPSHOT)
+        self.assertTrue(any("requires a non-empty limit" in item for item in errors))
+
+    def test_rejects_drifted_check_status_spelling_and_non_string_types(self) -> None:
+        result = valid_result()
+        result["checks"] = [valid_check(status="SUCCESS")]
+        errors = validate(result, SNAPSHOT)
+        self.assertTrue(any("status is invalid: SUCCESS" in item for item in errors))
+
+        for bad_check in (
+            valid_check(status=["passed"]),
+            valid_check(kind=None),
+            valid_check(kind={}),
+            valid_check(limit=""),
+            valid_check(evidence=""),
+        ):
+            bad_res = valid_result()
+            bad_res["checks"] = [bad_check]
+            self.assertTrue(validate(bad_res, SNAPSHOT), f"expected error for {bad_check}")
+
+    def test_requires_current_base_integration_check_when_base_advanced(self) -> None:
+        advanced_snapshot = {**SNAPSHOT, "base_commits_since_merge_base": 5}
+        result = valid_result()
+        errors = validate(result, advanced_snapshot)
+        self.assertTrue(any("current_base_integration" in item for item in errors))
+
+        result["checks"].append(
+            valid_check(
+                name="current-base-integration",
+                kind="current_base_integration",
+                required=False,
+                status="not_run",
+                limit="Reviewed against merge base only; not merged with current origin/main",
+            )
+        )
+        self.assertEqual(validate(result, advanced_snapshot), [])
 
     def test_rejects_post_without_authority(self) -> None:
         result = valid_result()

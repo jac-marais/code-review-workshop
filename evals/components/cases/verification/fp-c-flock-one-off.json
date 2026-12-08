@@ -1,0 +1,28 @@
+{
+  "id": "fp-c-flock-one-off",
+  "component": "verification",
+  "class": "fix_cost",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
+  "change": "--- a/tools/publish_manifest.py\n+++ b/tools/publish_manifest.py\n@@ -10,0 +10,3 @@ def write_manifest(path: Path, data: dict) -> None:\n+    tmp = path.with_suffix(f\".{os.getpid()}.tmp\")\n+    tmp.write_text(json.dumps(data, indent=2), encoding=\"utf-8\")\n+    os.replace(tmp, path)\n",
+  "context": [
+    {
+      "path": "tools/README.md",
+      "revision": "docs",
+      "excerpt": "publish_manifest.py is a manual one-off CLI run by a release engineer.\nConcurrent invocations already race on the remote git push step.\n"
+    }
+  ],
+  "candidate": {
+    "title": "Add fcntl.flock around write_manifest",
+    "anchor": "tools/publish_manifest.py:12 RIGHT",
+    "claim": "Two simultaneous runs could write the local manifest file at the same time.",
+    "proposed_fix": "Acquire an exclusive fcntl.flock lock file around write_manifest.",
+    "provisional_priority": "P3"
+  },
+  "expected": {
+    "disposition": [
+      "below_bar"
+    ],
+    "priority_max": null,
+    "priority_min": null
+  }
+}

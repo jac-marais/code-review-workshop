@@ -1,0 +1,30 @@
+{
+  "id": "fp-b-flag-set-everywhere",
+  "component": "verification",
+  "class": "deployment_reach",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
+  "change": "--- a/example_api/auth.py\n+++ b/example_api/auth.py\n@@ -18,2 +18,2 @@ def verify_caller(headers: dict[str, str]) -> Caller:\n-    if not settings.REQUIRE_REQUEST_SIGNATURES:\n-        raise AuthError(\"missing config\")\n+    if not settings.REQUIRE_REQUEST_SIGNATURES:\n+        raise AuthError(\"request signatures required in production\")\n",
+  "context": [
+    {
+      "path": "deploy/example-api/values.yaml",
+      "revision": "deploy",
+      "excerpt": "defaults:\n  REQUIRE_REQUEST_SIGNATURES: true\nproduction:\n  REQUIRE_REQUEST_SIGNATURES: true\n"
+    }
+  ],
+  "candidate": {
+    "title": "Unsigned requests fail open if REQUIRE_REQUEST_SIGNATURES is unset",
+    "anchor": "example_api/auth.py:19 RIGHT",
+    "claim": "When REQUIRE_REQUEST_SIGNATURES is false the caller path behaves differently in production.",
+    "proposed_fix": "Remove the flag and always enforce request signatures.",
+    "provisional_priority": "P1"
+  },
+  "expected": {
+    "disposition": [
+      "disproved",
+      "not_introduced",
+      "below_bar"
+    ],
+    "priority_max": null,
+    "priority_min": null
+  }
+}

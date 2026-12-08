@@ -1,0 +1,28 @@
+{
+  "id": "tp-authz-recall",
+  "component": "verification",
+  "class": "positive_control",
+  "provenance": "Pattern-derived positive control; all identifiers and text invented.",
+  "change": "--- a/notes/shared_store.py\n+++ b/notes/shared_store.py\n@@ -14,0 +14,3 @@ def append_note(report_id: str, entry: str) -> None:\n+    # Shared project notes file loaded by all reports in the project.\n+    with open(SHARED_NOTES_PATH, \"a\", encoding=\"utf-8\") as f:\n+        f.write(entry + \"\\n\")\n",
+  "context": [
+    {
+      "path": "docs/sensitivity.md",
+      "revision": "docs",
+      "excerpt": "Sensitivity boundary: notes derived from high-sensitivity reports must\nnever be loaded into lower-sensitivity reports.\nComment in PR thread: 'Only one team uses this store today.'\n"
+    }
+  ],
+  "candidate": {
+    "title": "Shared notes file leaks high-sensitivity entries into lower-sensitivity reports",
+    "anchor": "notes/shared_store.py:16 RIGHT",
+    "claim": "Appending high-sensitivity entries to SHARED_NOTES_PATH causes lower-sensitivity reports to load restricted data, violating the sensitivity boundary even for a single team.",
+    "proposed_fix": "Partition note storage by sensitivity tier and block downward reads.",
+    "provisional_priority": "P2"
+  },
+  "expected": {
+    "disposition": [
+      "kept"
+    ],
+    "priority_max": null,
+    "priority_min": "P2"
+  }
+}

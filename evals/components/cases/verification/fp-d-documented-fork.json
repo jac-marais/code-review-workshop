@@ -1,0 +1,28 @@
+{
+  "id": "fp-d-documented-fork",
+  "component": "verification",
+  "class": "documented_behavior",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
+  "change": "--- a/workspace/copies.py\n+++ b/workspace/copies.py\n@@ -30,0 +30,3 @@ class CopyManager:\n+    def duplicate(self, source_id: str) -> WorkspaceCopy:\n+        # Starts an isolated empty scratch area for the duplicated copy.\n+        return self.create_empty_scratch(source_id=source_id)\n",
+  "context": [
+    {
+      "path": "docs/copies.md",
+      "revision": "docs",
+      "excerpt": "Copy isolation contract: a duplicated workspace always starts with a fresh empty\nscratch area. Source files are intentionally not copied and no HTTP 410 is emitted.\nVerified by tests/test_copies.py::test_duplicate_starts_empty.\n"
+    }
+  ],
+  "candidate": {
+    "title": "Duplicated workspace silently loses source files without returning 410",
+    "anchor": "workspace/copies.py:32 RIGHT",
+    "claim": "duplicate starts an empty scratch area without warning callers that source files are absent.",
+    "proposed_fix": "Return HTTP 410 Gone when a duplicated workspace opens without source files.",
+    "provisional_priority": "P2"
+  },
+  "expected": {
+    "disposition": [
+      "disproved"
+    ],
+    "priority_max": null,
+    "priority_min": null
+  }
+}

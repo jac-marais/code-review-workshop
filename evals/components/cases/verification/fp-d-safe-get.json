@@ -1,0 +1,29 @@
+{
+  "id": "fp-d-safe-get",
+  "component": "verification",
+  "class": "documented_behavior",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
+  "change": "--- a/orders_api/http.go\n+++ b/orders_api/http.go\n@@ -50,0 +50,3 @@ func (h *Handler) GetSnapshot(w http.ResponseWriter, r *http.Request) {\n+    doc, etag := h.store.Get(id)\n+    w.Header().Set(\"ETag\", etag)\n+    writeJSON(w, http.StatusOK, doc)\n",
+  "context": [
+    {
+      "path": "clients/orders_client.go",
+      "revision": "head",
+      "excerpt": "// The sole shipped client performs plain GET /snapshots/{id} and never\n// sends If-None-Match headers. Returning 200 with the matching ETag is safe.\n"
+    }
+  ],
+  "candidate": {
+    "title": "Conditional GET returns 200 instead of 304 when head deletes mid-request",
+    "anchor": "orders_api/http.go:52 RIGHT",
+    "claim": "If a client sends If-None-Match matching the served version during a concurrent delete, GetSnapshot returns 200 instead of 304.",
+    "proposed_fix": "Add conditional If-None-Match evaluation and return 304.",
+    "provisional_priority": "P3"
+  },
+  "expected": {
+    "disposition": [
+      "below_bar",
+      "disproved"
+    ],
+    "priority_max": null,
+    "priority_min": null
+  }
+}

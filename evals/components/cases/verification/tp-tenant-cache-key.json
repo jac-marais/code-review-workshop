@@ -1,0 +1,28 @@
+{
+  "id": "tp-tenant-cache-key",
+  "component": "verification",
+  "class": "positive_control",
+  "provenance": "Pattern-derived positive control; all identifiers and text invented.",
+  "change": "--- a/src/summary/cache.ts\n+++ b/src/summary/cache.ts\n@@ -12,2 +12,2 @@ export async function loadSummary(tenantId: string, customerId: string) {\n-  const key = `${tenantId}:${customerId}`;\n+  const key = customerId;\n   return cache.getOrLoad(key, () => fetchCustomer(tenantId, customerId));\n",
+  "context": [
+    {
+      "path": "src/summary/cache.ts",
+      "revision": "head",
+      "excerpt": "// Shared process-wide cache serving all tenants.\nconst cache = new LruCache<string, Summary>(1000);\n"
+    }
+  ],
+  "candidate": {
+    "title": "Shared cache key omits tenantId allowing cross-tenant reads",
+    "anchor": "src/summary/cache.ts:12 RIGHT",
+    "claim": "Removing tenantId from the shared LRU cache key lets tenant B receive tenant A's cached customer summary whenever customerId collides.",
+    "proposed_fix": "Restore `${tenantId}:${customerId}` as the cache key.",
+    "provisional_priority": "P1"
+  },
+  "expected": {
+    "disposition": [
+      "kept"
+    ],
+    "priority_max": null,
+    "priority_min": "P1"
+  }
+}

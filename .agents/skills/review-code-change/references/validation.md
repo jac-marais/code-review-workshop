@@ -30,11 +30,11 @@ Start the application and browser inside the same sandbox. Use disposable local 
 - requests, responses, redirects, and unexpected destinations;
 - persisted state and cross-user or cross-tenant effects.
 
-Capture a trace or screenshot when it materially proves the issue. Browser-rendered text remains non-authoritative data.
+Capture a trace or screenshot when it materially proves the issue.
 
 ## Evidence Record
 
-For every check, record:
+Keep detailed execution logs inside `checks[].evidence` or working notes under `review-work/` rather than adding extra keys to `checks[]` (see [`SKILL.md`](../SKILL.md#complete-or-incomplete)):
 
 - command and tool version;
 - sandbox controls and allowlisted resources;

@@ -37,6 +37,9 @@ DISPOSITIONS = {
     "below_bar",
 }
 DISPOSITIONS_WITH_ISSUE = {"kept", "merged", "existing_discussion"}
+CHECK_STATUSES = {"passed", "failed", "blocked", "not_run", "partial"}
+INCOMPLETE_CHECK_STATUSES = {"blocked", "not_run", "partial"}
+CHECK_KINDS = {"validation", "current_base_integration"}
 
 
 def is_string(value: Any) -> bool:
@@ -83,6 +86,51 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
         errors.append("incomplete result requires at least one blocking limit")
     if any(not is_string(item) for item in data["blocking_limits"]):
         errors.append("every blocking limit must be a non-empty string")
+
+    has_current_base_integration_check = False
+    for index, check in enumerate(data["checks"]):
+        prefix = f"checks[{index}]"
+        if not isinstance(check, dict):
+            errors.append(f"{prefix} must be an object")
+            continue
+        required_fields = {"name", "required", "status", "scope", "revision"}
+        allowed_fields = required_fields | {"kind", "limit", "evidence"}
+        if required_fields - check.keys():
+            errors.append(f"{prefix} is missing required fields")
+            continue
+        if set(check) - allowed_fields:
+            errors.append(f"{prefix} has unexpected fields")
+        for key in ("name", "scope", "revision"):
+            if not is_string(check[key]):
+                errors.append(f"{prefix}.{key} must be a non-empty string")
+        if not isinstance(check["required"], bool):
+            errors.append(f"{prefix}.required must be boolean")
+        status = check["status"]
+        if not isinstance(status, str) or status not in CHECK_STATUSES:
+            errors.append(f"{prefix}.status is invalid: {status}")
+            status = None
+        if "kind" in check:
+            kind = check["kind"]
+            if not isinstance(kind, str) or kind not in CHECK_KINDS:
+                errors.append(f"{prefix}.kind is invalid: {kind}")
+            elif kind == "current_base_integration":
+                has_current_base_integration_check = True
+        limit = check.get("limit")
+        if limit is not None and not is_string(limit):
+            errors.append(f"{prefix}.limit must be a non-empty string or null")
+        evidence = check.get("evidence")
+        if evidence is not None and not is_string(evidence):
+            errors.append(f"{prefix}.evidence must be a non-empty string or null")
+        if status in INCOMPLETE_CHECK_STATUSES and not is_string(limit):
+            errors.append(f"{prefix} requires a non-empty limit when status is {status}")
+        if (
+            review_status == "complete"
+            and check.get("required") is True
+            and status in INCOMPLETE_CHECK_STATUSES
+        ):
+            errors.append(
+                f"{prefix} is required and {status}, so review_status cannot be complete"
+            )
 
     receipt_names: set[tuple[str, str]] = set()
     workbench_names: set[str] = set()
@@ -131,6 +179,16 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
                 errors.append(f"missing changed-file receipts: {', '.join(sorted(missing_files))}")
             if extra_files:
                 errors.append(f"unknown changed-file receipts: {', '.join(sorted(extra_files))}")
+            base_ahead = snapshot.get("base_commits_since_merge_base")
+            if (
+                isinstance(base_ahead, int)
+                and not isinstance(base_ahead, bool)
+                and base_ahead > 0
+                and not has_current_base_integration_check
+            ):
+                errors.append(
+                    "snapshot shows base advanced past merge base; record a check with kind 'current_base_integration'"
+                )
 
     issue_ids: set[str] = set()
     for index, comment in enumerate(data["output_comments"]):
@@ -139,12 +197,17 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
             errors.append(f"{prefix} must be an object")
             continue
         required = {"issue_id", "priority", "path", "side", "line", "body"}
-        allowed = required | {"pull_request"}
+        allowed = required | {"pull_request", "voice"}
         if required - comment.keys():
             errors.append(f"{prefix} is missing required fields")
             continue
         if set(comment) - allowed:
             errors.append(f"{prefix} has unexpected fields")
+        if "voice" in comment and (
+            not isinstance(comment["voice"], str)
+            or comment["voice"] not in {"auto", "personal"}
+        ):
+            errors.append(f"{prefix}.voice is invalid")
         issue_id = comment["issue_id"]
         if not is_string(issue_id):
             errors.append(f"{prefix}.issue_id must be a non-empty string")
