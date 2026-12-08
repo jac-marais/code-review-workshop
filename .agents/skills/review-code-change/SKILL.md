@@ -48,7 +48,8 @@ If the user asks to implement fixes, keep this review read-only and treat implem
 11. Deduplicate by counterfactual defect, first failing state, and minimal complete fix.
 12. Deduplicate against every existing discussion surface.
 13. Draft changed-line output comments, then recheck head, discussions, anchors, receipts, and user-checkout status.
-14. Last, tighten every draft so each claim appears once, as described in [`candidate-and-output.md`](references/candidate-and-output.md#tighten-before-return).
+14. Run an independent gut check using one agent from a different frontier model given only the final draft set and the live head. For each draft, verify priority calibration, that this change introduced it, that the fix is proportionate, and that it is still present at the live head; write any cuts or priority adjustments back to the candidate ledger and result record.
+15. Last, tighten every draft so each claim appears once, as described in [`candidate-and-output.md`](references/candidate-and-output.md#tighten-before-return).
 
 When subagents are available, use separate read-only agents for independent workbenches. Give each the context pack from [`review-workflow.md`](references/review-workflow.md#5-run-independent-workbenches) and no sibling output. When subagents are unavailable, run the workbenches in separate contexts and record the reduced independence as a limit.
 
@@ -106,4 +107,4 @@ Return the review response, not the private candidate ledger:
 
 Deliver every verified finding, with its severity, without asking first. Apply a narrower bar, such as merge blockers only, only when the user asks for one, and then name what it dropped.
 
-Use `delivery_state: draft` unless posting was separately authorized. Offer fixes in the comments. Never apply them.
+Use `delivery_state: draft` unless posting was separately authorized. When posting or approving is separately authorized, follow [`posting.md`](references/posting.md) and run `python3 .agents/skills/review-code-change/scripts/check_draft_comments.py` before any platform write. Offer fixes in the comments. Never apply them.

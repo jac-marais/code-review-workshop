@@ -84,6 +84,16 @@ class ValidateReviewResultTests(unittest.TestCase):
         )
         self.assertEqual(root_schema, skill_schema)
 
+    def test_accepts_valid_voice_and_rejects_invalid_voice(self) -> None:
+        result = valid_result()
+        result["output_comments"][0]["voice"] = "auto"
+        self.assertEqual(validate(result, SNAPSHOT), [])
+        result["output_comments"][0]["voice"] = "personal"
+        self.assertEqual(validate(result, SNAPSHOT), [])
+        for bad_voice in ("bot", ["auto"], {"voice": "auto"}):
+            result["output_comments"][0]["voice"] = bad_voice
+            self.assertTrue(any(".voice is invalid" in item for item in validate(result, SNAPSHOT)))
+
     def test_accepts_complete_draft(self) -> None:
         self.assertEqual(validate(valid_result(), SNAPSHOT), [])
 
