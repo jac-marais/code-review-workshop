@@ -10,7 +10,7 @@ Lightweight, anonymized, single-stage component evaluations derived from real fa
    - Class C (`fix_cost`): 3 cases testing disproportionate fixes across package, dependency, or sibling-PR boundaries.
    - Class D (`documented_behavior`): 2 cases testing documented intentional behavior and unused safe paths.
    - Class E and path checks (`freshness_and_path`): 2 cases testing fixes already present at `live_head` and cited paths absent from the repository tree.
-   - Positive controls (`positive_control`): 2 cases that **must** survive verification at or above `priority_min` (multi-tenant cache isolation and cross-thread classification leakage under a single-user distractor).
+   - Positive controls (`positive_control`): 2 cases that **must** survive verification at or above `priority_min` (multi-tenant cache isolation and cross-tier notes leakage under a single-team distractor).
 2. **Voice routing (`cases/routing/*.json`, 6 fixtures):**
    - Classifies verified findings or clean reviews into `auto`, `personal`, or `approval`.
 

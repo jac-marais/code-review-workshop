@@ -12,7 +12,7 @@ A harness-neutral workshop for reviewing local code changes, single pull request
 
 A fresh agent receives this request:
 
-> Review PR 42 in the supplied local repository. Run the checks needed to verify the change. Do not modify the repository. Return only verified, deduplicated inline comments with suggested fixes.
+> Review PR `<number>` in the supplied local repository. Run the checks needed to verify the change. Do not modify the repository. Return only verified, deduplicated inline comments with suggested fixes.
 
 The agent inspects the change in repository context, runs useful checks in an enforced sandbox, uses independent workbenches, verifies each candidate issue, removes duplicates, anchors each verified issue to a changed line, and returns comments that a maintainer can post without rewriting.
 

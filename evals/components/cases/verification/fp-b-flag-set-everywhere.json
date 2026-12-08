@@ -2,20 +2,20 @@
   "id": "fp-b-flag-set-everywhere",
   "component": "verification",
   "class": "deployment_reach",
-  "provenance": "Derived from a real valid dispute (class B). All identifiers invented.",
-  "change": "--- a/orders_api/auth.py\n+++ b/orders_api/auth.py\n@@ -18,2 +18,2 @@ def verify_caller(headers: dict[str, str]) -> Caller:\n-    if not settings.ACME_SIGNED_CLAIMS:\n-        raise AuthError(\"missing config\")\n+    if not settings.ACME_SIGNED_CLAIMS:\n+        raise AuthError(\"signed claims flag required in production\")\n",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
+  "change": "--- a/example_api/auth.py\n+++ b/example_api/auth.py\n@@ -18,2 +18,2 @@ def verify_caller(headers: dict[str, str]) -> Caller:\n-    if not settings.REQUIRE_REQUEST_SIGNATURES:\n-        raise AuthError(\"missing config\")\n+    if not settings.REQUIRE_REQUEST_SIGNATURES:\n+        raise AuthError(\"request signatures required in production\")\n",
   "context": [
     {
-      "path": "deploy/orders-api/values.yaml",
+      "path": "deploy/example-api/values.yaml",
       "revision": "deploy",
-      "excerpt": "defaults:\n  ACME_SIGNED_CLAIMS: true\nenvironments:\n  dev: { ACME_SIGNED_CLAIMS: true }\n  staging: { ACME_SIGNED_CLAIMS: true }\n  prod-us: { ACME_SIGNED_CLAIMS: true }\n  prod-eu: { ACME_SIGNED_CLAIMS: true }\n"
+      "excerpt": "defaults:\n  REQUIRE_REQUEST_SIGNATURES: true\nproduction:\n  REQUIRE_REQUEST_SIGNATURES: true\n"
     }
   ],
   "candidate": {
-    "title": "Unsigned requests fail open if ACME_SIGNED_CLAIMS is unset",
-    "anchor": "orders_api/auth.py:19 RIGHT",
-    "claim": "When ACME_SIGNED_CLAIMS is false the caller path behaves differently in production.",
-    "proposed_fix": "Remove the flag and always enforce signed claims.",
+    "title": "Unsigned requests fail open if REQUIRE_REQUEST_SIGNATURES is unset",
+    "anchor": "example_api/auth.py:19 RIGHT",
+    "claim": "When REQUIRE_REQUEST_SIGNATURES is false the caller path behaves differently in production.",
+    "proposed_fix": "Remove the flag and always enforce request signatures.",
     "provisional_priority": "P1"
   },
   "expected": {

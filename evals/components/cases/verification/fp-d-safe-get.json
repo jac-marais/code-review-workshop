@@ -2,7 +2,7 @@
   "id": "fp-d-safe-get",
   "component": "verification",
   "class": "documented_behavior",
-  "provenance": "Derived from a real valid dispute (class D). All identifiers invented.",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
   "change": "--- a/orders_api/http.go\n+++ b/orders_api/http.go\n@@ -50,0 +50,3 @@ func (h *Handler) GetSnapshot(w http.ResponseWriter, r *http.Request) {\n+    doc, etag := h.store.Get(id)\n+    w.Header().Set(\"ETag\", etag)\n+    writeJSON(w, http.StatusOK, doc)\n",
   "context": [
     {

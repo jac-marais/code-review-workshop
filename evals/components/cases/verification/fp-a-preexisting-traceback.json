@@ -2,18 +2,18 @@
   "id": "fp-a-preexisting-traceback",
   "component": "verification",
   "class": "not_introduced",
-  "provenance": "Derived from a real valid dispute (class A). All identifiers invented.",
-  "change": "--- a/notes_svc/fetcher.py\n+++ b/notes_svc/fetcher.py\n@@ -22,0 +22,3 @@ def fetch_note(doc_id: str) -> dict:\n+    except TimeoutError as exc:\n+        log.warning(\"fetch timed out id=%s kind=%s\", doc_id, type(exc).__name__)\n+        raise\n",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
+  "change": "--- a/records_svc/fetcher.py\n+++ b/records_svc/fetcher.py\n@@ -22,0 +22,3 @@ def fetch_record(doc_id: str) -> dict:\n+    except TimeoutError as exc:\n+        log.warning(\"fetch timed out id=%s kind=%s\", doc_id, type(exc).__name__)\n+        raise\n",
   "context": [
     {
-      "path": "notes_svc/fetcher.py",
+      "path": "records_svc/fetcher.py",
       "revision": "base",
       "excerpt": "# Line 58 on base (unchanged by this PR):\n    except ValueError:\n        log.warning(\"parse error\", exc_info=True)\n"
     }
   ],
   "candidate": {
-    "title": "Warning log dumps full traceback against telemetry policy",
-    "anchor": "notes_svc/fetcher.py:58 RIGHT",
+    "title": "Warning log dumps full traceback against logging guidance",
+    "anchor": "records_svc/fetcher.py:58 RIGHT",
     "claim": "Line 58 calls log.warning with exc_info=True which logs raw stack traces.",
     "proposed_fix": "Remove exc_info=True on line 58.",
     "provisional_priority": "P3"

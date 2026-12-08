@@ -2,7 +2,7 @@
   "id": "r-auto-offbyone",
   "component": "routing",
   "class": "voice",
-  "provenance": "Derived from real mechanical bug reviews. All identifiers invented.",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
   "finding": {
     "summary": "Pagination drops the last item whenever total % pageSize == 0; unit test reproduces the off-by-one bug.",
     "verified": true

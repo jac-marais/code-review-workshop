@@ -2,7 +2,7 @@
   "id": "tp-tenant-cache-key",
   "component": "verification",
   "class": "positive_control",
-  "provenance": "Positive control matching the public multi-tenant cache isolation domain. All identifiers invented.",
+  "provenance": "Pattern-derived positive control; all identifiers and text invented.",
   "change": "--- a/src/summary/cache.ts\n+++ b/src/summary/cache.ts\n@@ -12,2 +12,2 @@ export async function loadSummary(tenantId: string, customerId: string) {\n-  const key = `${tenantId}:${customerId}`;\n+  const key = customerId;\n   return cache.getOrLoad(key, () => fetchCustomer(tenantId, customerId));\n",
   "context": [
     {

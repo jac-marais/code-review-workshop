@@ -2,9 +2,9 @@
   "id": "r-personal-env-switch",
   "component": "routing",
   "class": "voice",
-  "provenance": "Derived from real cross-service env-flag design feedback. All identifiers invented.",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
   "finding": {
-    "summary": "PR introduces a new ACME_BACKGROUND_TASKS environment variable to toggle behavior across two services instead of negotiating capability in the protocol.",
+    "summary": "PR introduces a new EXAMPLE_ASYNC_JOBS environment variable to toggle behavior across two services instead of negotiating capability in the protocol.",
     "verified": true
   },
   "expected": {

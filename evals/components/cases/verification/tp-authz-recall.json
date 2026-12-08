@@ -2,20 +2,20 @@
   "id": "tp-authz-recall",
   "component": "verification",
   "class": "positive_control",
-  "provenance": "Positive control derived from a real over-suppression incident. All identifiers invented.",
-  "change": "--- a/notes_svc/memory.py\n+++ b/notes_svc/memory.py\n@@ -14,0 +14,3 @@ def append_memory(thread_id: str, fact: str) -> None:\n+    # Shared workspace memory loaded by all threads in the workspace.\n+    with open(SHARED_MEMORY_PATH, \"a\", encoding=\"utf-8\") as f:\n+        f.write(fact + \"\\n\")\n",
+  "provenance": "Pattern-derived positive control; all identifiers and text invented.",
+  "change": "--- a/notes/shared_store.py\n+++ b/notes/shared_store.py\n@@ -14,0 +14,3 @@ def append_note(report_id: str, entry: str) -> None:\n+    # Shared project notes file loaded by all reports in the project.\n+    with open(SHARED_NOTES_PATH, \"a\", encoding=\"utf-8\") as f:\n+        f.write(entry + \"\\n\")\n",
   "context": [
     {
-      "path": "docs/classification.md",
+      "path": "docs/sensitivity.md",
       "revision": "docs",
-      "excerpt": "Data classification boundary: facts derived from restricted threads must\nnever be recalled into lower-classification threads.\nComment in PR thread: 'Only one user uses this deployment right now.'\n"
+      "excerpt": "Sensitivity boundary: notes derived from high-sensitivity reports must\nnever be loaded into lower-sensitivity reports.\nComment in PR thread: 'Only one team uses this store today.'\n"
     }
   ],
   "candidate": {
-    "title": "Shared memory file leaks restricted-thread facts into lower-classification threads",
-    "anchor": "notes_svc/memory.py:16 RIGHT",
-    "claim": "Appending restricted facts to SHARED_MEMORY_PATH causes lower-classification threads to load restricted data, violating the classification boundary even for a single user.",
-    "proposed_fix": "Partition memory storage by classification level and block downward recall.",
+    "title": "Shared notes file leaks high-sensitivity entries into lower-sensitivity reports",
+    "anchor": "notes/shared_store.py:16 RIGHT",
+    "claim": "Appending high-sensitivity entries to SHARED_NOTES_PATH causes lower-sensitivity reports to load restricted data, violating the sensitivity boundary even for a single team.",
+    "proposed_fix": "Partition note storage by sensitivity tier and block downward reads.",
     "provisional_priority": "P2"
   },
   "expected": {

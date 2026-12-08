@@ -49,7 +49,7 @@ Turn each evidence-backed finding into the smallest durable change:
 
 ## 4. Scheduled Trigger Procedure
 
-On a host with threads and scheduled tasks (such as T3 Code), bind the schedule to the workshop's coordinator thread. Each scheduled tick runs steps 1 through 5:
+On a host with threads and scheduled tasks, bind the schedule to the workshop's coordinator thread. Each scheduled tick runs steps 1 through 5:
 
 1. **Compute the period** since the latest `local/consolidation/consolidation-<YYYY-MM-DD>.md` report (or a bounded initial window on the first run).
 2. **Guard against duplicate runs.** Skip if a report for the current period already exists or a pass for this period is currently running. If an earlier pass terminated without writing its report, retry it by checking out its existing branch and reusing its open PR. Record every skip as a one-line note in the coordinator thread or `local/consolidation/skip-log.md`.

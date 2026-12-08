@@ -2,7 +2,7 @@
   "id": "fp-missing-path",
   "component": "verification",
   "class": "freshness_and_path",
-  "provenance": "Derived from a real verification failure (non-existent cited path). All identifiers invented.",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
   "change": "--- a/src/cache/store.ts\n+++ b/src/cache/store.ts\n@@ -10,0 +10,1 @@ export function readEntry(key: string) {\n+  return cache.get(key);\n",
   "context": [
     {

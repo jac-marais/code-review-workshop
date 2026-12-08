@@ -2,7 +2,7 @@
   "id": "fp-c-sibling-collision",
   "component": "verification",
   "class": "fix_cost",
-  "provenance": "Derived from a real valid dispute (class C). All identifiers invented.",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
   "change": "--- a/pkg/orders/util.go\n+++ b/pkg/orders/util.go\n@@ -1,0 +1,3 @@ package orders\n+func redactToken(raw string) string {\n+    return \"***\"\n+}\n",
   "context": [
     {

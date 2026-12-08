@@ -2,7 +2,7 @@
   "id": "r-approval-clean",
   "component": "routing",
   "class": "voice",
-  "provenance": "Derived from real clean-PR approval rule. All identifiers invented.",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
   "finding": {
     "summary": "Zero verified findings remain, all required checks pass, the live head matches the reviewed snapshot, and the owner explicitly confirmed approving this pull request.",
     "verified": true

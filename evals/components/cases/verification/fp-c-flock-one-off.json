@@ -2,7 +2,7 @@
   "id": "fp-c-flock-one-off",
   "component": "verification",
   "class": "fix_cost",
-  "provenance": "Derived from a real valid dispute (class C). All identifiers invented.",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
   "change": "--- a/tools/publish_manifest.py\n+++ b/tools/publish_manifest.py\n@@ -10,0 +10,3 @@ def write_manifest(path: Path, data: dict) -> None:\n+    tmp = path.with_suffix(f\".{os.getpid()}.tmp\")\n+    tmp.write_text(json.dumps(data, indent=2), encoding=\"utf-8\")\n+    os.replace(tmp, path)\n",
   "context": [
     {

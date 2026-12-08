@@ -2,7 +2,7 @@
   "id": "fp-e-fixed-at-live-head",
   "component": "verification",
   "class": "freshness_and_path",
-  "provenance": "Derived from a real valid dispute (class E). All identifiers invented.",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
   "change": "--- a/deploy/worker.yaml\n+++ b/deploy/worker.yaml\n@@ -28,0 +28,4 @@ env:\n+  - name: ACME_BASE_URL\n+    value: https://api.acme.test\n+  - name: ACME_BASE_URL\n+    value: https://api.acme.test\n",
   "context": [
     {

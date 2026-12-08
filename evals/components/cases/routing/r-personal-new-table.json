@@ -2,7 +2,7 @@
   "id": "r-personal-new-table",
   "component": "routing",
   "class": "voice",
-  "provenance": "Derived from real owner architecture feedback. All identifiers invented.",
+  "provenance": "Pattern-derived; all identifiers and text invented.",
   "finding": {
     "summary": "PR introduces a new widget_sessions database table even though the existing sessions table already carries the same primary keys and lifecycle.",
     "verified": true
