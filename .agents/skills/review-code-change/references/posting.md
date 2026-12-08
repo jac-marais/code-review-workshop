@@ -37,7 +37,7 @@ Run all four gates immediately before any platform write:
 
 1. **Explicit authorization:** confirm separate user authorization for this exact post or approval and record `external_posting_authorized: true` in `review-result.json`.
 2. **Freshness check:** run the live refetch and `--compare` guard from [`git-and-platform.md`](git-and-platform.md#anchors). If the head moved, re-anchor or drop affected comments before posting.
-3. **Merged mid-review:** if the pull request merged before posting, stop and follow the `--allow-merged` procedure in [`git-and-platform.md`](git-and-platform.md#anchors) (keeping `--head` at `headRefOid` and labeling any remaining findings as post-merge follow-ups).
+3. **Merged mid-review:** if the pull request merged before posting, stop and follow the `--allow-merged` procedure in [`git-and-platform.md`](git-and-platform.md#anchors) (keeping `--head` at `headRefOid`, posting only high-value follow-ups, and labeling them explicitly as post-merge follow-ups).
 4. **Draft lint:** run `python3 .agents/skills/review-code-change/scripts/check_draft_comments.py review-work/pr-reviews/<review-id>/review-result.json` (passing `--posting-plan <path>` when using a posting plan) and fix every reported error before posting.
 
 ## Write-Back And Owner Edits

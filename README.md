@@ -2,6 +2,12 @@
 
 A harness-neutral workshop for reviewing local code changes, single pull requests, and linear pull request stacks. It returns a small set of verified, deduplicated, GitHub-ready comments with suggested fixes and never applies them.
 
+## Current Status
+
+- Research maturity: `surveyed`, with the first workbench dependencies `distilled`.
+- Product maturity: `bounded`.
+- Review skills are repo-local.
+
 ## Operable Success
 
 A fresh agent receives this request:

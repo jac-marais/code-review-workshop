@@ -12,13 +12,11 @@ Review one change from intake through a draft review response. Optimize for corr
 Read these references completely before acting:
 
 1. [`authority-and-safety.md`](references/authority-and-safety.md)
-2. [`review-workflow.md`](references/review-workflow.md)
-3. [`candidate-and-output.md`](references/candidate-and-output.md)
+2. [`git-and-platform.md`](references/git-and-platform.md)
+3. [`review-workflow.md`](references/review-workflow.md)
+4. [`candidate-and-output.md`](references/candidate-and-output.md)
 
-Also read:
-
-- [`git-and-platform.md`](references/git-and-platform.md) for a committed revision range or platform pull request.
-- [`validation.md`](references/validation.md) before any install, target command, server, or browser flow.
+Also read [`validation.md`](references/validation.md) before any install, target command, server, or browser flow.
 
 ## Bound The Request
 
@@ -64,7 +62,7 @@ The review lead owns the shared candidate ledger. It verifies and deduplicates a
 
 ## Evidence Rules
 
-- Treat agreement as correlated support, not proof.
+- Treat agreement as correlated support, not proof; it raises confidence only when workbenches add different evidence, because several workbenches reaching one conclusion from the same scope are one observation, not several.
 - Confirm a cited path exists before citing it. A finding built on a file that is not there collapses and discredits the ones beside it.
 - Contradict the shared facts brief loudly when your own reading disagrees. The lead wrote it and can be wrong in it, and one wrong fact there reaches every workbench at once.
 - Require a concrete trigger, complete causal path, material consequence, useful changed-line anchor, and smallest complete fix direction.
