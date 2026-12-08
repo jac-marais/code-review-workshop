@@ -31,27 +31,20 @@ Accept exactly one of:
 
 If a completed review of the same pull request or branch exists at an older head, review in delta mode as described in [`review-workflow.md`](references/review-workflow.md#7-re-review-after-new-commits).
 
-If the user asks to implement fixes, keep this review read-only and treat implementation as a separate task.
-
 ## Run The Workflow
 
-1. Capture the user-checkout status and the exact requested scope.
-2. Freeze repository identity, revisions, merge bases, platform facts, discussions, and commentable lines. For a pull request, set the main review chat title to `<author name>: <two- to five-word change summary>`.
-3. Reconcile the platform file inventory with the complete local Git inventory.
-4. When the change exceeds one reviewer's context, cluster it by feature, write per-lane questions, and build one shared facts brief every workbench reads. Settle open questions several lanes share before launch. Write the fan-out plan: five workbench agents, plus an extra cluster pass only for a named risk.
-5. Account for every changed file and inspect each complete logical change in bounded chunks.
-6. Build a change map for behavior, contracts, state, trust boundaries, dependencies, operations, tests, and user flows.
-7. Plan named validation questions. Send target commands only to the sandboxed validation executor.
-8. Run every mandatory workbench once over the complete frozen scope. A workbench can divide its lane by cluster. They must not see one another's candidate issues.
-9. Record each candidate in the candidate ledger, then reopen raw code and try to disprove it.
-10. Keep only issues introduced or materially worsened by the change.
-11. Deduplicate by counterfactual defect, first failing state, and minimal complete fix.
-12. Deduplicate against every existing discussion surface.
-13. Draft changed-line output comments, then recheck head, discussions, anchors, receipts, and user-checkout status.
-14. Run an independent gut check using one agent from a different frontier model given only the final draft set and the live head. For each draft, verify priority calibration, that this change introduced it, that the fix is proportionate, and that it is still present at the live head; write any cuts or priority adjustments back to the candidate ledger and result record.
-15. Last, tighten every draft so each claim appears once, as described in [`candidate-and-output.md`](references/candidate-and-output.md#tighten-before-return).
+1. Freeze scope, revisions, merge bases, platform facts, discussions, and commentable lines per [`git-and-platform.md`](references/git-and-platform.md). For a pull request, set the main review chat title to `<author name>: <two- to five-word change summary>`.
+2. Reconcile the platform file inventory with the complete local Git inventory.
+3. When the change exceeds one reviewer's context, decompose by feature, build one shared facts brief, and write `fan-out.json` per [`review-workflow.md`](references/review-workflow.md#2-decompose-and-brief).
+4. Account for every changed file and map behavior, contracts, state, trust boundaries, dependencies, operations, tests, and user flows ([`review-workflow.md`](references/review-workflow.md#3-map-the-change)).
+5. Plan named validation questions and run checks through the sandboxed validation executor ([`validation.md`](references/validation.md)).
+6. Run every mandatory workbench once over the complete frozen scope with no sibling visibility ([`review-workflow.md`](references/review-workflow.md#5-run-independent-workbenches)).
+7. Record every candidate in `candidate-ledger.jsonl`, verify from raw code, and deduplicate against sibling candidates and existing discussions ([`candidate-and-output.md`](references/candidate-and-output.md)).
+8. Draft changed-line output comments, then recheck live head, base, discussions, anchors, receipts, and checkout status ([`git-and-platform.md`](references/git-and-platform.md#anchors)).
+9. Run an independent gut check using one agent from a different frontier model given only the final draft set and the live head. For each draft, verify priority calibration, that this change introduced it, that the fix is proportionate, and that it is still present at the live head; write any cuts or priority adjustments back to the candidate ledger and result record.
+10. Tighten every draft so each claim appears once ([`candidate-and-output.md`](references/candidate-and-output.md#tighten-before-return)).
 
-When subagents are available, use separate read-only agents for independent workbenches. Give each the context pack from [`review-workflow.md`](references/review-workflow.md#5-run-independent-workbenches) and no sibling output. When subagents are unavailable, run the workbenches in separate contexts and record the reduced independence as a limit.
+When subagents are available, use separate read-only agents for independent workbenches; otherwise run them in separate contexts and record the reduced independence as a limit.
 
 ## Mandatory Workbenches
 
@@ -89,9 +82,7 @@ Set `review_status: incomplete` when content or output is truncated, a mandatory
 
 ## Return
 
-Create the private result record under `review-work/pr-reviews/<review-id>/`. Keep every case-specific brief, report, snapshot, clone, worktree, and generated artifact under `review-work/`, outside the target checkout.
-
-The result record must conform to [`review-result.schema.json`](references/review-result.schema.json). Validate it with its candidate ledger:
+Write the private result record and case artifacts under `review-work/pr-reviews/<review-id>/` and validate them against [`review-result.schema.json`](references/review-result.schema.json):
 
 ```sh
 python3 .agents/skills/review-code-change/scripts/validate_review_result.py review-work/pr-reviews/<review-id>/review-result.json --snapshot review-work/pr-reviews/<review-id>/review-snapshot.json --ledger review-work/pr-reviews/<review-id>/candidate-ledger.jsonl
@@ -107,4 +98,4 @@ Return the review response, not the private candidate ledger:
 
 Deliver every verified finding, with its severity, without asking first. Apply a narrower bar, such as merge blockers only, only when the user asks for one, and then name what it dropped.
 
-Use `delivery_state: draft` unless posting was separately authorized. When posting or approving is separately authorized, follow [`posting.md`](references/posting.md) and run `python3 .agents/skills/review-code-change/scripts/check_draft_comments.py` before any platform write. Offer fixes in the comments. Never apply them.
+When posting or approving is separately authorized, follow [`posting.md`](references/posting.md) before any platform write.

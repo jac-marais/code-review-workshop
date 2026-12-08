@@ -29,19 +29,16 @@ The review lead returns to raw code for every candidate issue:
 1. Confirm the exact revision, symbol, and changed-line anchor.
 2. Trace the complete code, configuration, data, and deployment path.
 3. Search for guards, conventions, and counterexamples.
-4. Confirm the change introduced or materially worsened the issue.
-5. Check the four common false-positive causes before keeping a candidate:
-   - **Not introduced:** confirm the defect did not already exist unchanged on the base commit; if pre-existing, mark `not_introduced`.
+4. Check the four common false-positive causes before keeping a candidate:
+   - **Not introduced:** confirm the change introduced or materially worsened the defect rather than inheriting it unchanged from the base commit; if pre-existing, mark `not_introduced`.
    - **Unread deployment or trust-boundary reach:** read the actual environment values, flags, and caller permissions before asserting reach; if unverified, read them or cap priority and state the assumption explicitly.
    - **Disproportionate fix cost:** confirm the proposed fix does not cross a package or binary boundary, pull heavy transitive dependencies, collide with active sibling pull requests, or violate repository conventions; otherwise narrow the fix or mark `below_bar`.
    - **Documented intentional behavior:** check docs, docstrings, linked specs, and tests for explicit intended behavior; if intentional, mark `disproved`, or reframe as a `personal`-voice design question only when the contract itself is the defect.
-6. Run the smallest safe check that settles uncertainty.
-7. Confirm that the proposed fix is complete and belongs at the anchor.
-8. Drop, narrow, or restate unsupported claims.
+5. Run the smallest safe check that settles uncertainty.
+6. Confirm that the proposed fix is complete and belongs at the anchor.
+7. Drop, narrow, or restate unsupported claims.
 
 Do not drop a verified finding merely because someone argues it away; settle its concrete scope and threat model against evidence first.
-
-Agreement raises confidence only when workbenches add different evidence. Several workbenches reaching one conclusion from the same starting scope is one observation, not several.
 
 When verification contradicts a finding you already delivered, lead with the correction before any new finding. Someone may be part-way through fixing it.
 
@@ -109,7 +106,7 @@ Write (for `personal`-voice design comments, omit item 1's priority tag and foll
 5. Smallest complete fix direction.
 6. Material assumptions or limits.
 
-Comment on code, not the author. Offer an exact patch only when repository evidence supports it. Default to a draft response and create no platform action.
+Comment on code, not the author. Offer an exact patch only when repository evidence supports it.
 
 ## Handoff
 

@@ -3,11 +3,11 @@
 ## Bounds
 
 - **Job:** Review proposed code changes deeply, return a small set of verified, deduplicated comments, and offer fixes without applying them.
-- **User:** Maintainers and engineers reviewing local changes, branches, and pull requests.
-- **Representative requests:** "Review my working-tree change", "Review this PR and run its tests", "Build a PR Storybook for this large change", "Run a security or robustness review on this diff".
+- **User:** Maintainers and engineers reviewing local changes, branches, pull requests, and linear pull request stacks.
+- **Representative requests:** "Review my working-tree change", "Review this PR and run its tests", "Review this 3-PR stack", "Build a PR Storybook for this large change", "Run a security or robustness review on this diff".
 - **Out of scope:** Implementing fixes, mutating the user checkout, or posting, approving, requesting changes, or merging on a host platform without separate explicit user authority.
-- **Visibility and private homes:** This repository is **public**. Commit only generic methods and invented or anonymized examples. Keep all private data, caches, `privacy-terms.txt`, and consolidation reports in git-ignored `local/`, and keep case-specific review artifacts, storybooks, clones, and worktrees in git-ignored `review-work/`.
-- **Owner-reserved decisions:** Posting comments, approving or merging PRs, changing review models, and pending calls in [`memory/decisions.md`](memory/decisions.md).
+- **Visibility and private homes:** This repository is **public**. Commit only generic methods and invented or anonymized examples. Keep private data, caches, `privacy-terms.txt`, and consolidation reports in git-ignored `local/`, and keep case-specific review artifacts, storybooks, clones, and worktrees in git-ignored `review-work/`.
+- **Owner-reserved decisions:** Posting comments, approving or merging target PRs, changing review models, and pending calls in [`memory/decisions.md`](memory/decisions.md).
 
 ## Authority
 
@@ -18,8 +18,7 @@
 
 | Request | Route |
 | --- | --- |
-| Review one local change, branch, revision range, or pull request | [`.agents/skills/review-code-change/SKILL.md`](.agents/skills/review-code-change/SKILL.md) |
-| Review a pull request stack | Pending [`memory/decisions.md`](memory/decisions.md) (D3); review each PR individually until stack mode lands |
+| Review one local change, branch, revision range, pull request, or linear stack | [`.agents/skills/review-code-change/SKILL.md`](.agents/skills/review-code-change/SKILL.md) |
 | Guided HTML walkthrough for a large change | [`.agents/skills/pr-storybook/SKILL.md`](.agents/skills/pr-storybook/SKILL.md) |
 | Direct Rules for Robust Software audit | [`.agents/skills/review-robust-rules/SKILL.md`](.agents/skills/review-robust-rules/SKILL.md) |
 | Direct multi-lens security review | [`.agents/skills/security-lens-review/SKILL.md`](.agents/skills/security-lens-review/SKILL.md) |

@@ -57,7 +57,7 @@ A moved head, moved base tip, changed PR state, or changed user checkout exits n
 
 ## Working-Tree Changes
 
-Record staged, unstaged, and untracked state separately. State the untracked-file policy. A user checkout can contain unrelated changes; never clean, stash, reset, or overwrite them.
+Record staged, unstaged, and untracked state separately, and state the untracked-file policy (keeping the user checkout read-only per [`authority-and-safety.md`](authority-and-safety.md#read-only-review)).
 
 Resolve every read of a committed range through the object store, `git show <oid>:<path>`, not the file on disk. Someone may be editing the checkout while you review, including an agent already acting on your findings, and reading a modified file silently substitutes their work for the revision you froze.
 

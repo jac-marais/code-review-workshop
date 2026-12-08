@@ -1,6 +1,6 @@
 # Posting Voices, Gates, And Write-Back
 
-Read this reference only when posting, approving, or otherwise writing to a host platform has been separately authorized by the owner. By default, every review remains `delivery_state: draft`.
+Read this reference only when posting, approving, or otherwise writing to a host platform has been separately authorized by the owner (see [`authority-and-safety.md`](authority-and-safety.md)).
 
 ## Voices And Approval
 
@@ -36,9 +36,9 @@ Use only on a clean pull request (no open blocking findings from this review unl
 Run all four gates immediately before any platform write:
 
 1. **Explicit authorization:** confirm separate user authorization for this exact post or approval and record `external_posting_authorized: true` in `review-result.json`.
-2. **Freshness check:** refetch live platform facts and run `capture_review_snapshot.py --compare` against the frozen snapshot. If the head moved, re-anchor or drop affected comments before posting.
-3. **Merged mid-review:** if the pull request merged before posting, stop; re-scope against the merge commit (`--allow-merged`) and post only high-value follow-ups labeled explicitly as post-merge follow-ups, never as merge blockers.
-4. **Draft lint:** run `python3 .agents/skills/review-code-change/scripts/check_draft_comments.py` against `review-result.json` (and `posting-plan.json` when used) and fix every reported error before posting.
+2. **Freshness check:** run the live refetch and `--compare` guard from [`git-and-platform.md`](git-and-platform.md#anchors). If the head moved, re-anchor or drop affected comments before posting.
+3. **Merged mid-review:** if the pull request merged before posting, stop and follow the `--allow-merged` procedure in [`git-and-platform.md`](git-and-platform.md#anchors) (keeping `--head` at `headRefOid` and labeling any remaining findings as post-merge follow-ups).
+4. **Draft lint:** run `python3 .agents/skills/review-code-change/scripts/check_draft_comments.py review-work/pr-reviews/<review-id>/review-result.json` (passing `--posting-plan <path>` when using a posting plan) and fix every reported error before posting.
 
 ## Write-Back And Owner Edits
 

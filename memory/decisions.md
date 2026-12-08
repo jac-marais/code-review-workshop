@@ -11,7 +11,7 @@ Rationale and reopen conditions for workshop decisions. Rules live in their owni
 ## Public Repository Privacy Boundary
 
 - **Owner:** [`AGENTS.md`](../AGENTS.md) and [`tools/check_workshop.py`](../tools/check_workshop.py)
-- **Reason:** A non-leaking local terms scanner (`path:line` only, never echoing matched terms) prevents accidental disclosure of private repository names, ticket IDs, or colleague handles on a public repo.
+- **Reason:** A non-leaking local terms scanner (redacting matched paths and masking matched terms across all error output) prevents accidental disclosure of private repository names, ticket IDs, or colleague handles on a public repo.
 - **Reopen when:** Repository visibility changes to private or a stronger secret-scanning tool replaces the local checker.
 
 ## Snapshot Script Validates Without Mutating Target Checkouts
@@ -20,10 +20,17 @@ Rationale and reopen conditions for workshop decisions. Rules live in their owni
 - **Reason:** `--repo` may point at the user's working checkout; running `git fetch` there modifies `.git/` refs and violates read-only checkout authority. Remote fetches belong in a disposable snapshot clone under `review-work/`.
 - **Reopen when:** Target checkouts are accessed exclusively through isolated read-only mounts where ref writes cannot reach the user checkout.
 
+## D4, Consolidation Merge Policy (Authorized By Owner, 2026-12-07)
+
+- **Status:** Authorized by owner.
+- **Owner:** [`methods/consolidation.md`](../methods/consolidation.md)
+- **Reason:** Requiring a fresh-eyes independent review loop to reach zero real issues, alongside passing unit tests, privacy scans, and a claims check, lets the coordinator merge low-risk workshop improvements automatically without bottlenecking on manual clicks.
+- **Reopen when:** An automated merge introduces a regression or leaks private metadata, or the owner revokes auto-merge authority.
+
 ## Pending Owner Confirmation: D1, Canonical Auto-Review Signature
 
 - **Status:** Pending owner confirmation.
-- **Recommended default:** End each automated finding with `> Auto review by <model display name>` while leaving personal-voice design comments and clean approvals unsigned.
+- **Owner:** [`.agents/skills/review-code-change/references/posting.md`](../.agents/skills/review-code-change/references/posting.md)
 - **Reason:** Recent reviews drifted across six signature variants; one consistent format distinguishes unvetted machine findings from personal architecture calls.
 - **Reopen when:** The owner selects a different fixed signature string or chooses to omit model attribution.
 
@@ -36,21 +43,14 @@ Rationale and reopen conditions for workshop decisions. Rules live in their owni
 
 ## Pending Owner Confirmation: D3, Linear Pull Request Stack Mode
 
-- **Status:** Pending owner confirmation.
-- **Recommended default:** Support linear pull request stacks inside `review-code-change` (layer-by-layer against parent head OIDs, one shared candidate ledger, first-failing-prefix placement) rather than creating a separate stack skill.
-- **Reason:** Reviews routinely inspect multi-PR stacks, and an in-skill mode avoids duplicating intake, verification, and schema machinery.
+- **Status:** Pending owner confirmation (shipped default in `review-code-change`).
+- **Owner:** [`.agents/skills/review-code-change/references/git-and-platform.md`](../.agents/skills/review-code-change/references/git-and-platform.md)
+- **Reason:** Reviews routinely inspect multi-PR stacks, and an in-skill layer-by-layer mode avoids duplicating intake, verification, and schema machinery.
 - **Reopen when:** Non-linear PR graphs or cross-repository stack orchestration require a dedicated multi-PR workflow.
-
-## Pending Owner Confirmation: D4, Consolidation Merge Policy
-
-- **Status:** Pending owner confirmation.
-- **Owner:** [`methods/consolidation.md`](../methods/consolidation.md) (PR-only default; coordinator merges only when explicitly authorized).
-- **Reason:** Preserves human review over changes to shared workshop rules, checks, and fixtures.
-- **Reopen when:** The owner authorizes automated merge under explicit review and test gates.
 
 ## Pending Owner Confirmation: D5, Consolidation Cadence
 
 - **Status:** Pending owner confirmation.
-- **Owner:** [`methods/consolidation.md`](../methods/consolidation.md) (nightly default with five-consecutive-idle-skip switch to weekly).
-- **Reason:** Daily review usage benefits from fast feedback on comment outcomes and owner corrections, while the idle switch avoids empty runs during quiet periods.
+- **Owner:** [`methods/consolidation.md`](../methods/consolidation.md)
+- **Reason:** Daily review usage benefits from fast feedback on comment outcomes and owner corrections, while the five-consecutive-idle-skip switch to weekly avoids empty runs during quiet periods.
 - **Reopen when:** Review volume drops permanently to occasional use or the owner requests a manual cadence switch.

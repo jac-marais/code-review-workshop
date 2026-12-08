@@ -16,7 +16,7 @@ Lightweight, anonymized, single-stage component evaluations derived from real fa
 
 ## How To Run
 
-- **Zero-token structural, line-bound, and grader dry run** (included in unit tests; run `tools/check_workshop.py --require-privacy-terms` separately for privacy scanning):
+- **Zero-token structural, hunk-header, added-line anchor, line-bound, and grader dry run** (included in unit tests; run `tools/check_workshop.py --require-privacy-terms` separately for privacy scanning):
   ```sh
   python3 -m unittest discover -s evals/components -p 'test_*.py'
   python3 evals/components/run_components.py --dry-run

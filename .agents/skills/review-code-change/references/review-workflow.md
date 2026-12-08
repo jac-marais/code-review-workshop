@@ -2,9 +2,7 @@
 
 ## 1. Freeze Scope
 
-Record repository identity, requested mode, user-checkout status, base and head OIDs, every best merge base, changed files, and commentable lines. For a pull request, also record the platform head, base, commits, checks, description, and every discussion surface.
-
-Use [`capture_review_snapshot.py`](../scripts/capture_review_snapshot.py) for local Git facts. Platform facts remain separate and authoritative for commentability.
+Capture exact local Git facts and platform facts per [`git-and-platform.md`](git-and-platform.md). Platform facts remain separate and authoritative for commentability.
 
 ## 2. Decompose And Brief
 
@@ -32,7 +30,7 @@ Skip this step only when the whole change fits one reviewer's context. Above tha
 
 **Keep the brief current, not cumulative.** When a fact is corrected, replace the old statement and date the amendment. Do not leave the superseded paragraph beside its correction.
 
-The lead owns the brief and can be wrong in it. Tell every workbench to contradict it loudly rather than defer to it, then verify the contradiction, amend the brief in place, and date the amendment. A wrong fact left standing reaches every later workbench at once.
+When a workbench contradicts the brief, verify the contradiction, amend the brief in place, and date the amendment; a wrong fact left standing reaches every later workbench at once.
 
 ## 3. Map The Change
 
@@ -51,9 +49,7 @@ Retrieve progressively along named call, data, contract, configuration, and depl
 
 ## 4. Validate Named Questions
 
-Start with the smallest check that can prove or disprove a changed behavior. Compare base, head, and current-base integration states when needed to distinguish pre-existing, introduced, and integration failures.
-
-The review lead plans checks. The validation executor runs them in the sandbox and returns command, tool version, environment, revision, exit code, scope, and observation.
+Start with the smallest check that can prove or disprove a changed behavior, following [`validation.md`](validation.md). Compare base, head, and current-base integration states when needed to distinguish pre-existing, introduced, and integration failures.
 
 ## 5. Run Independent Workbenches
 
@@ -91,7 +87,7 @@ Inspect whether tests fail when behavior breaks, CI still triggers, generated ou
 
 ## 6. Record Completion
 
-Each workbench returns its scope, evidence, candidate issues, cleared behavior, limits, an **established facts** list of new repository facts it proved with locators, and its completion receipt. It does not re-list the changed-file inventory; the lead owns the per-file receipts. Missing or partial mandatory workbench output makes the whole review incomplete.
+Each workbench returns its scope, evidence, candidate issues, cleared behavior, limits, an **established facts** list of new repository facts it proved with locators, and its completion receipt. It does not re-list the changed-file inventory; the lead owns the per-file receipts.
 
 ## 7. Re-Review After New Commits
 
