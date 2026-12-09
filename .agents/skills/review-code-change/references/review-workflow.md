@@ -6,7 +6,7 @@ Capture exact local Git facts and platform facts per [`git-and-platform.md`](git
 
 ## 2. Decompose And Brief
 
-Skip this step only when the whole change fits one reviewer's context. Above that, a single workbench holding every file reviews all of them shallowly.
+Skip clustering only when the whole change fits one reviewer's context; still build the shared facts brief whenever the change adds contracts, helpers, or state that multiple lanes need. Above one reviewer's context, a single workbench holding every file reviews all of them shallowly.
 
 **Cluster by feature, not by directory.** A directory split cuts through features, because one package usually serves several. Group files by the behavior they change. Verify mechanically that every changed file lands in exactly one cluster, and record the check.
 
@@ -22,6 +22,8 @@ Skip this step only when the whole change fits one reviewer's context. Above tha
 
 - every binary, how it is built, what it imports, and where activities, routes, jobs, and handlers register, because a change to code no binary reaches is a recurring and invisible defect that symbol-level grep cannot find;
 - constants and contracts duplicated across languages or services, and how each is delivered;
+- the rules the target repository states for its own code and the files it names as the owner of a contract (a wire-name registry, a schema, a test convention), restated as located claims under the boundary in [`authority-and-safety.md`](authority-and-safety.md#fixed-authority);
+- for each general-purpose helper or test double the change adds, the implementations the repository already has, and what each one guards that the new one does not;
 - configuration and deployment values the changed code depends on;
 - the frozen scope facts and the existing-discussion inventory;
 - a section naming what is **not** established, so no workbench invents it.
@@ -71,7 +73,7 @@ Trace entry points through callers, callees, types, schemas, public APIs, compat
 
 ### State And Failure
 
-Trace state transitions, partial effects, races, time, retries, cancellation, resource limits, dependency failures, recovery, and observability. Challenge happy-path tests with counterexamples.
+Trace state transitions, partial effects, races, time, retries, cancellation, resource limits, dependency failures, recovery, and observability. Challenge happy-path tests with counterexamples. When the change adds an invariant to stored or cached state, follow every other operation that writes, copies, or deletes that state, and check that a copy handed across a cache or snapshot boundary no longer shares mutable parts with its source.
 
 ### Security And Privacy
 
@@ -83,7 +85,7 @@ Use [`Robust Rules Review`](../../review-robust-rules/SKILL.md) as this workbenc
 
 ### Evidence And Integration
 
-Inspect whether tests fail when behavior breaks, CI still triggers, generated output matches its source, configuration and deployment agree, migrations and rollback work, and changed user flows hold in a real browser.
+Inspect whether tests fail when behavior breaks, CI still triggers, generated output matches its source, configuration and deployment agree, migrations work, rollback works on state the new code has already written, and changed user flows hold in a real browser. For each new or changed test, name the production change that would make it fail: a test that catches its own assertion failure as the error it expected cannot fail. Compare what a test's name and docstring say it covers against what its body executes.
 
 ## 6. Record Completion
 
