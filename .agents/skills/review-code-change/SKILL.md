@@ -33,7 +33,7 @@ If a completed review of the same pull request or branch exists at an older head
 
 1. Freeze scope, revisions, merge bases, platform facts, discussions, and commentable lines per [`git-and-platform.md`](references/git-and-platform.md). For a pull request, set the main review chat title to `<author name>: <two- to five-word change summary>`.
 2. Reconcile the platform file inventory with the complete local Git inventory.
-3. When the change exceeds one reviewer's context, decompose by feature, build one shared facts brief, and write `fan-out.json` per [`review-workflow.md`](references/review-workflow.md#2-decompose-and-brief).
+3. Build one shared facts brief when multiple lanes need shared context, and decompose by feature when the change exceeds one reviewer's context, writing `fan-out.json` per [`review-workflow.md`](references/review-workflow.md#2-decompose-and-brief).
 4. Account for every changed file and map behavior, contracts, state, trust boundaries, dependencies, operations, tests, and user flows ([`review-workflow.md`](references/review-workflow.md#3-map-the-change)).
 5. Plan named validation questions and run checks through the sandboxed validation executor ([`validation.md`](references/validation.md)).
 6. Run every mandatory workbench once over the complete frozen scope with no sibling visibility ([`review-workflow.md`](references/review-workflow.md#5-run-independent-workbenches)).

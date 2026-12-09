@@ -19,6 +19,9 @@ ROOT = Path(__file__).resolve().parents[2]
 COMPONENTS_DIR = Path(__file__).resolve().parent
 CASES_DIR = COMPONENTS_DIR / "cases"
 SKILL_DOC = ROOT / ".agents" / "skills" / "review-code-change" / "SKILL.md"
+AUTHORITY_DOC = (
+    ROOT / ".agents" / "skills" / "review-code-change" / "references" / "authority-and-safety.md"
+)
 CANDIDATE_DOC = (
     ROOT / ".agents" / "skills" / "review-code-change" / "references" / "candidate-and-output.md"
 )
@@ -54,6 +57,7 @@ def extract_markdown_section(path: Path, heading: str) -> str:
 
 def load_verification_rules() -> str:
     parts = [
+        extract_markdown_section(AUTHORITY_DOC, "Fixed Authority"),
         extract_markdown_section(SKILL_DOC, "Evidence Rules"),
         extract_markdown_section(CANDIDATE_DOC, "Verification"),
         extract_markdown_section(CANDIDATE_DOC, "Candidate Ledger"),
