@@ -97,7 +97,7 @@ The review lead writes output only after it has recorded every workbench result 
 
 Use one causal changed-line anchor. Never attach a real issue to unrelated changed code.
 
-Write (for `personal`-voice design comments, omit item 1's priority tag and follow [`posting.md`](posting.md#2-personal-voice-voice-personal)):
+Write (a `personal`-voice design comment skips this structure and follows [`posting.md`](posting.md#2-personal-voice-voice-personal)):
 
 1. Priority and short title.
 2. Current behavior.

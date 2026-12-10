@@ -1,6 +1,6 @@
 # Posting Voices, Gates, And Write-Back
 
-Read this reference only when posting, approving, or otherwise writing to a host platform has been separately authorized by the owner (see [`authority-and-safety.md`](authority-and-safety.md)).
+Read [Voices And Approval](#voices-and-approval) when drafting or gut-checking a comment's voice. Apply the rest only when posting, approving, or otherwise writing to a host platform has been separately authorized by the owner (see [`authority-and-safety.md`](authority-and-safety.md)).
 
 ## Voices And Approval
 
@@ -21,8 +21,9 @@ Use for machine-verified defects the owner has not personally rewritten: concret
 Use for architecture, contract, schema, migration, authorization-model, or one-way-door calls the owner will stand behind and defend: adding a new table when an existing model fits, introducing a new environment variable as a cross-service switch, changing public contract or migration semantics, or questioning feature scope.
 
 - Write plain prose with **no severity tag** (`[P1]`, `**P1:**`) and **no signature footer**.
+- Keep it short, the way the owner would ask a teammate: one point in three sentences or fewer, plain words before identifiers, and no line-number citations or step-by-step mechanism, because the anchor already shows the code.
 - End with a direct question or one concrete alternative.
-- Hold personal-voice drafts for the owner to workshop before posting.
+- Hold personal-voice drafts for the owner to workshop one at a time, after sending any agreed `auto` comments.
 
 ### 3. Approval
 
@@ -42,7 +43,7 @@ Run all four gates immediately before any platform write:
 
 ## Write-Back And Owner Edits
 
-- **Write back every change:** whenever a gut check, re-verification, or owner edit changes a comment's priority, body, or keep/drop decision, update `review-result.json` and `candidate-ledger.jsonl` (with the reason) before posting so local artifacts match what was posted.
+- **Write back every change:** whenever a gut check, re-verification, or owner edit or skip changes a comment's priority, voice, body, or keep/drop decision, update `review-result.json` and `candidate-ledger.jsonl` (with the reason) before posting, and set `delivery_state: posted` once the posts land, so local artifacts match what was posted.
 - **Plan count integrity:** when presenting or executing a posting plan, verify the stated count equals the exact number of comments in the payload.
 - **Owner edits are binding:** when the owner edits a draft, preserve their exact wording (fix clear typos only). Never add em or en dashes, mid-sentence hard wraps, rewrites, or tombstone sentences.
 - **No unauthorized commitments:** never promise a pull request, follow-up fix, or external action to a third party.
