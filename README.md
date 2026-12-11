@@ -30,6 +30,7 @@ The agent inspects the change in repository context, runs useful checks in an en
 | [Guided human review](.agents/skills/pr-storybook/SKILL.md) | Help a human understand and inspect one large change through a guided HTML review. |
 | [Robustness review](.agents/skills/review-robust-rules/SKILL.md) | Evaluate a change against the Rules for Robust Software. |
 | [Security lens review](.agents/skills/security-lens-review/SKILL.md) | Run a multi-lens security review of a change or codebase. |
+| [Code sanitation audit](.agents/skills/code-sanitation/SKILL.md) | Hunt AI code slop across five inspection columns so a change earns a Spotless report. |
 | [Workshop consolidation](methods/consolidation.md) | Audit recent reviews and comment outcomes to ship small durable workshop improvements. |
 
 ## Verification And Evals

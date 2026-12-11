@@ -53,8 +53,9 @@ Run every workbench. Routing may add specialists but cannot remove the baseline.
 - Security and privacy, implemented by [`Security Lens Review`](../security-lens-review/SKILL.md)
 - Design and maintainability, implemented by [`Robust Rules Review`](../review-robust-rules/SKILL.md)
 - Evidence and integration
+- Code sanitation and slop hunting, implemented by [`Code Sanitation`](../code-sanitation/SKILL.md)
 
-Completion receipts name these workbenches by slug: `behavior-and-contracts`, `state-and-failure`, `security-and-privacy`, `design-and-maintainability`, `evidence-and-integration`. The validator matches those exact strings.
+Completion receipts name these workbenches by slug: `behavior-and-contracts`, `state-and-failure`, `security-and-privacy`, `design-and-maintainability`, `evidence-and-integration`, `code-sanitation`. The validator matches those exact strings.
 
 Use a separate read-only coordinator for each linked protocol when subagents are available, and give it the same context pack. Each coordinator follows its linked skill's orchestrated workbench mode and does not create a separate summary, report, or output comment.
 
@@ -68,7 +69,7 @@ The review lead owns the shared candidate ledger. It verifies and deduplicates a
 - Require a concrete trigger, complete causal path, material consequence, useful changed-line anchor, and smallest complete fix direction.
 - For P0 and P1 issues, require executable reproduction, a complete static or type proof, or strong contract evidence with a concrete counterexample.
 - A green test proves only the exercised path.
-- Drop style preferences, praise, vague hardening, unsupported hypotheticals, mechanically enforced issues, and pre-existing defects the change did not worsen.
+- Drop generic style preferences, praise, vague hardening, unsupported hypotheticals, mechanically enforced issues, and pre-existing defects the change did not worsen. Concrete, citation-backed findings from the five [`Code Sanitation`](../code-sanitation/SKILL.md) columns that survive its refusals remain in scope.
 
 ## Complete Or Incomplete
 

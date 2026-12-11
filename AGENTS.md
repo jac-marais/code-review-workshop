@@ -4,7 +4,7 @@
 
 - **Job:** Review proposed code changes deeply, return a small set of verified, deduplicated comments, and offer fixes without applying them.
 - **User:** Maintainers and engineers reviewing local changes, branches, pull requests, and linear pull request stacks.
-- **Representative requests:** "Review my working-tree change", "Review this PR and run its tests", "Review this 3-PR stack", "Build a PR Storybook for this large change", "Run a security or robustness review on this diff".
+- **Representative requests:** "Review my working-tree change", "Review this PR and run its tests", "Review this 3-PR stack", "Build a PR Storybook for this large change", "Run a security, robustness, or code-sanitation review on this diff".
 - **Out of scope:** Implementing fixes, mutating the user checkout, or posting, approving, requesting changes, or merging on a host platform without separate explicit user authority.
 - **Visibility and private homes:** This repository is **public**. Commit only generic methods and invented or anonymized examples. Keep private data, caches, `privacy-terms.txt`, and consolidation reports in git-ignored `local/`, and keep case-specific review artifacts, storybooks, clones, and worktrees in git-ignored `review-work/`.
 - **Owner-reserved decisions:** Posting comments, approving or merging target PRs, changing review models, and pending calls in [`memory/decisions.md`](memory/decisions.md).
@@ -22,6 +22,7 @@
 | Guided HTML walkthrough for a large change | [`.agents/skills/pr-storybook/SKILL.md`](.agents/skills/pr-storybook/SKILL.md) |
 | Direct Rules for Robust Software audit | [`.agents/skills/review-robust-rules/SKILL.md`](.agents/skills/review-robust-rules/SKILL.md) |
 | Direct multi-lens security review | [`.agents/skills/security-lens-review/SKILL.md`](.agents/skills/security-lens-review/SKILL.md) |
+| Direct AI code-slop audit (Code Sanitation) | [`.agents/skills/code-sanitation/SKILL.md`](.agents/skills/code-sanitation/SKILL.md) |
 | Periodic workshop consolidation pass | [`methods/consolidation.md`](methods/consolidation.md) |
 
 ## Knowledge And Links

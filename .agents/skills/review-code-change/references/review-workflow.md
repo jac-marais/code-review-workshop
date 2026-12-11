@@ -10,11 +10,11 @@ Skip clustering only when the whole change fits one reviewer's context; still bu
 
 **Cluster by feature, not by directory.** A directory split cuts through features, because one package usually serves several. Group files by the behavior they change. Verify mechanically that every changed file lands in exactly one cluster, and record the check.
 
-**Size extra cluster passes to risk.** Run all five mandatory workbenches once across the complete change. A workbench divides its own lane by cluster inside that one pass. Never run every lane on every cluster: in the archive, five lanes times six clusters spent 123M tokens to produce two comments. Add a cluster-specific pass only for a one-way door, a trust boundary, a new public contract, concurrent state, or another material risk.
+**Size extra cluster passes to risk.** Run all six mandatory workbenches once across the complete change. A workbench divides its own lane by cluster inside that one pass. Never run every lane on every cluster: in the archive, five lanes times six clusters spent 123M tokens to produce two comments. Add a cluster-specific pass only for a one-way door, a trust boundary, a new public contract, concurrent state, or another material risk.
 
-**Write the fan-out plan before launch.** Record in `fan-out.json` one entry per agent: lane, cluster or `all`, and for each extra pass the named risk that justifies it. The baseline is five workbench agents. Each agent costs roughly 150K to 250K tokens before it reviews anything, and its context is replayed on every later turn, so agent count is the main cost lever.
+**Write the fan-out plan before launch.** Record in `fan-out.json` one entry per agent: lane, cluster or `all`, and for each extra pass the named risk that justifies it. The baseline is six workbench agents. Each agent costs roughly 150K to 250K tokens before it reviews anything, and its context is replayed on every later turn, so agent count is the main cost lever.
 
-**Run budget and concurrency.** Before launching workbench subagents, check host load (`sysctl -n vm.loadavg` on macOS or `/proc/loadavg` on Linux) and sandbox health (`docker ps` when local execution is planned). Run at most four heavy review agents concurrently, and serialize when host load exceeds available cores. When using a non-default provider or model, send one cheap probe lane first to confirm child credentials reach the worker before fanning out; if a lane fails on missing credentials, rerun it on the primary frontier model without re-asking already-granted authority, while honoring any model restriction the owner named with no silent substitution. For a batch of small independent pull requests, let one five-lane set cover the whole batch (each lane inspecting every pull request's context pack in its lane) instead of launching five agents per pull request.
+**Run budget and concurrency.** Before launching workbench subagents, check host load (`sysctl -n vm.loadavg` on macOS or `/proc/loadavg` on Linux) and sandbox health (`docker ps` when local execution is planned). Run at most four heavy review agents concurrently, and serialize when host load exceeds available cores. When using a non-default provider or model, send one cheap probe lane first to confirm child credentials reach the worker before fanning out; if a lane fails on missing credentials, rerun it on the primary frontier model without re-asking already-granted authority, while honoring any model restriction the owner named with no silent substitution. For a batch of small independent pull requests, let one six-lane set cover the whole batch (each lane inspecting every pull request's context pack in its lane) instead of launching six agents per pull request.
 
 **Write per-lane questions for each cluster.** A workbench handed only its generic method converges with its siblings. A workbench handed the specific questions its lane owns in this cluster diverges productively. Name in each lane's brief which questions belong to siblings.
 
@@ -86,6 +86,10 @@ Use [`Robust Rules Review`](../../review-robust-rules/SKILL.md) as this workbenc
 ### Evidence And Integration
 
 Inspect whether tests fail when behavior breaks, CI still triggers, generated output matches its source, configuration and deployment agree, migrations work, rollback works on state the new code has already written, and changed user flows hold in a real browser. For each new or changed test, name the production change that would make it fail: a test that catches its own assertion failure as the error it expected cannot fail. Compare what a test's name and docstring say it covers against what its body executes.
+
+### Code Sanitation And Slop
+
+Use [`Code Sanitation`](../../code-sanitation/SKILL.md) as this workbench. It hunts AI code slop across five columns (`reinvention`, `against_the_grain`, `hard_to_maintain`, `llm_voice`, `no_story`) with strict evidence gates and anti-false-positive refusals, returning slop candidates to the review lead so reviewed changes earn a Spotless report.
 
 ## 6. Record Completion
 

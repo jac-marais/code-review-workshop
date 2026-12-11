@@ -27,6 +27,7 @@ WORKBENCHES = {
     "security-and-privacy",
     "design-and-maintainability",
     "evidence-and-integration",
+    "code-sanitation",
 }
 DISPOSITIONS = {
     "kept",
