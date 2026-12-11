@@ -38,7 +38,7 @@ The review lead returns to raw code for every candidate issue:
 6. Confirm that the proposed fix is complete and belongs at the anchor.
 7. Drop, narrow, or restate unsupported claims.
 
-Do not drop a verified finding merely because someone argues it away; settle its concrete scope and threat model against evidence first.
+Do not drop a verified finding merely because someone argues it away; settle its concrete scope and threat model against evidence first. A new environment variable that an explicit code parameter, protocol negotiation, feature flag, or existing setting can replace carries a concrete operational and maintenance consequence: keep it at P3 or above rather than dropping it as `below_bar`.
 
 When verification contradicts a finding you already delivered, lead with the correction before any new finding. Someone may be part-way through fixing it.
 

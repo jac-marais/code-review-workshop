@@ -31,6 +31,7 @@ class ComponentEvalTests(unittest.TestCase):
         posting_rules = load_posting_rules()
         self.assertIn("Read it at the base revision", verification_rules)
         self.assertIn("Defense-in-depth boundary check", verification_rules)
+        self.assertIn("new environment variable", verification_rules)
         self.assertIn("Confirm a cited path exists", verification_rules)
         self.assertIn("Disproportionate fix cost", verification_rules)
         self.assertIn("## Candidate Ledger", verification_rules)
