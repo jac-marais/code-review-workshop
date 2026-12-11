@@ -22,7 +22,7 @@ from run_components import (
 class ComponentEvalTests(unittest.TestCase):
     def test_all_fixtures_validate_and_dry_run_passes(self) -> None:
         fixtures = load_fixtures()
-        self.assertEqual(len(fixtures), 22)
+        self.assertEqual(len(fixtures), 23)
         self.assertEqual(validate_fixture_set(fixtures), [])
         self.assertEqual(main(["--dry-run"]), 0)
 

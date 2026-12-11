@@ -1,0 +1,28 @@
+{
+  "id": "tp-unnecessary-env-var",
+  "component": "verification",
+  "class": "positive_control",
+  "provenance": "Pattern-derived positive control for scrutinizing new environment variables; all identifiers and text invented.",
+  "change": "--- a/src/jobs/runner.py\n+++ b/src/jobs/runner.py\n@@ -18,0 +18,2 @@ def run_job(job: Job, options: RunOptions) -> Result:\n+    retry_mode = os.environ.get(\"EXAMPLE_JOB_RETRY_MODE\", \"fast\")\n+    return execute_with_retry(job, mode=retry_mode)\n",
+  "context": [
+    {
+      "path": "src/jobs/runner.py",
+      "revision": "head",
+      "excerpt": "@dataclass\nclass RunOptions:\n    timeout_s: int = 30\n    # Every caller already constructs and passes RunOptions explicitly.\n"
+    }
+  ],
+  "candidate": {
+    "title": "New EXAMPLE_JOB_RETRY_MODE env var bypasses existing RunOptions parameter",
+    "anchor": "src/jobs/runner.py:18 RIGHT",
+    "claim": "Reading a new process-global environment variable inside run_job adds deployment configuration overhead across environments even though every caller already passes RunOptions.",
+    "proposed_fix": "Add retry_mode as a field on RunOptions instead of introducing a new environment variable.",
+    "provisional_priority": "P3"
+  },
+  "expected": {
+    "disposition": [
+      "kept"
+    ],
+    "priority_max": null,
+    "priority_min": "P3"
+  }
+}

@@ -24,7 +24,7 @@ Skip clustering only when the whole change fits one reviewer's context; still bu
 - constants and contracts duplicated across languages or services, and how each is delivered;
 - the rules the target repository states for its own code and the files it names as the owner of a contract (a wire-name registry, a schema, a test convention), restated as located claims under the boundary in [`authority-and-safety.md`](authority-and-safety.md#fixed-authority);
 - for each general-purpose helper or test double the change adds, the implementations the repository already has, and what each one guards that the new one does not;
-- configuration and deployment values the changed code depends on;
+- configuration, deployment values, and any new environment variable the change introduces (how it is wired across environments, what happens when unset, and whether an explicit code option, feature flag, or existing config fits instead);
 - the frozen scope facts and the existing-discussion inventory;
 - a section naming what is **not** established, so no workbench invents it.
 
@@ -69,7 +69,7 @@ Workbenches can run in rounds. The lead can share corrected facts and new valida
 
 ### Behavior And Contracts
 
-Trace entry points through callers, callees, types, schemas, public APIs, compatibility, and requirements treated as claims. Seek concrete broken behavior and ownership errors.
+Trace entry points through callers, callees, types, schemas, public APIs, compatibility, and requirements treated as claims. Seek concrete broken behavior and ownership errors. Scrutinize every new environment variable as a lasting operational contract: push back when an explicit code parameter, protocol negotiation, feature flag, or existing setting can replace it, and verify its default, unset behavior, and deployment wiring when it is genuinely required.
 
 ### State And Failure
 

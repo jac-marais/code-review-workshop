@@ -18,7 +18,7 @@ Use for machine-verified defects the owner has not personally rewritten: concret
 
 ### 2. Personal Voice (`voice: "personal"`)
 
-Use for architecture, contract, schema, migration, authorization-model, or one-way-door calls the owner will stand behind and defend: adding a new table when an existing model fits, introducing a new environment variable as a cross-service switch, changing public contract or migration semantics, or questioning feature scope.
+Use for architecture, contract, schema, migration, authorization-model, or one-way-door calls the owner will stand behind and defend: adding a new table when an existing model fits, introducing a new environment variable, changing public contract or migration semantics, or questioning feature scope.
 
 - Write plain prose with **no severity tag** (`[P1]`, `**P1:**`) and **no signature footer**.
 - Keep it short, the way the owner would ask a teammate: one point in three sentences or fewer, plain words before identifiers, and no line-number citations or step-by-step mechanism, because the anchor already shows the code.
