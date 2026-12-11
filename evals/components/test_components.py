@@ -22,7 +22,7 @@ from run_components import (
 class ComponentEvalTests(unittest.TestCase):
     def test_all_fixtures_validate_and_dry_run_passes(self) -> None:
         fixtures = load_fixtures()
-        self.assertEqual(len(fixtures), 20)
+        self.assertEqual(len(fixtures), 22)
         self.assertEqual(validate_fixture_set(fixtures), [])
         self.assertEqual(main(["--dry-run"]), 0)
 
@@ -30,6 +30,7 @@ class ComponentEvalTests(unittest.TestCase):
         verification_rules = load_verification_rules()
         posting_rules = load_posting_rules()
         self.assertIn("Read it at the base revision", verification_rules)
+        self.assertIn("Defense-in-depth boundary check", verification_rules)
         self.assertIn("Confirm a cited path exists", verification_rules)
         self.assertIn("Disproportionate fix cost", verification_rules)
         self.assertIn("## Candidate Ledger", verification_rules)

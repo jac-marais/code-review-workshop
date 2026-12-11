@@ -94,6 +94,14 @@ class ValidateReviewResultTests(unittest.TestCase):
             result["output_comments"][0]["voice"] = bad_voice
             self.assertTrue(any(".voice is invalid" in item for item in validate(result, SNAPSHOT)))
 
+    def test_requires_code_sanitation_workbench_receipt(self) -> None:
+        result = valid_result()
+        result["completion_receipts"] = [
+            r for r in result["completion_receipts"] if r["name"] != "code-sanitation"
+        ]
+        errors = validate(result, SNAPSHOT)
+        self.assertTrue(any("missing mandatory workbenches: code-sanitation" in item for item in errors))
+
     def test_accepts_complete_draft(self) -> None:
         self.assertEqual(validate(valid_result(), SNAPSHOT), [])
 

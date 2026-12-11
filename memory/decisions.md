@@ -2,11 +2,11 @@
 
 Rationale and reopen conditions for workshop decisions. Rules live in their owning files (`AGENTS.md`, `methods/consolidation.md`, and the skills) and are linked here rather than repeated. Items marked **Pending owner confirmation** ship with recommended defaults.
 
-## Keep Five Mandatory Workbenches
+## Keep Six Mandatory Workbenches (Including Dedicated Code Sanitation Personality)
 
-- **Owner:** [`.agents/skills/review-code-change/SKILL.md`](../.agents/skills/review-code-change/SKILL.md)
-- **Reason:** Independent lanes catch defects single-lane reviews miss, while capping per-cluster fan-out avoids the 5x to 10x token multiplication observed in earlier multi-cluster runs.
-- **Reopen when:** A controlled trial across representative PRs shows a smaller lane set matches verified defect recall without increasing valid author disputes.
+- **Owner:** [`.agents/skills/review-code-change/SKILL.md`](../.agents/skills/review-code-change/SKILL.md) and [`.agents/skills/code-sanitation/SKILL.md`](../.agents/skills/code-sanitation/SKILL.md)
+- **Reason:** Five core lanes cover behavior, state, security, robustness, and evidence; adding a dedicated `code-sanitation` personality lane hunts AI code slop (reinvention, house-pattern drift, hollow tests, narrating comments, unedited LLM prose, missing rationale) with explicit anti-false-positive refusals so reviewed PRs earn Spotless reports without diluting the other lanes. Capping per-cluster fan-out avoids the 5x to 10x token multiplication observed in earlier multi-cluster runs.
+- **Reopen when:** A controlled trial across representative PRs shows a smaller lane set matches verified defect and slop recall without increasing valid author disputes.
 
 ## Public Repository Privacy Boundary
 

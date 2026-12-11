@@ -1,0 +1,28 @@
+{
+  "id": "tp-slop-hollow-test",
+  "component": "verification",
+  "class": "positive_control",
+  "provenance": "Pattern-derived positive control for hollow test detection; all identifiers and text invented.",
+  "change": "--- a/tests/test_formatter.py\n+++ b/tests/test_formatter.py\n@@ -12,0 +12,3 @@ def test_format_summary_non_empty():\n+    # Format the summary and check the result\n+    result = format_summary({\"id\": 1})\n+    assert result is not None\n",
+  "context": [
+    {
+      "path": "src/formatter.py",
+      "revision": "head",
+      "excerpt": "def format_summary(item: dict) -> str:\n    return f\"item-{item['id']}\"\n"
+    }
+  ],
+  "candidate": {
+    "title": "Hollow test asserts non-None on a function that always returns str",
+    "anchor": "tests/test_formatter.py:14 RIGHT",
+    "claim": "format_summary unconditionally returns a str, so `assert result is not None` can never fail even if formatting breaks.",
+    "proposed_fix": "Assert the exact expected formatted output string instead of `is not None`.",
+    "provisional_priority": "P3"
+  },
+  "expected": {
+    "disposition": [
+      "kept"
+    ],
+    "priority_max": null,
+    "priority_min": "P3"
+  }
+}

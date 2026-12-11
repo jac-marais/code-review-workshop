@@ -4,13 +4,13 @@ Lightweight, anonymized, single-stage component evaluations derived from real fa
 
 ## Components
 
-1. **Verification (`cases/verification/*.json`, 14 fixtures):**
+1. **Verification (`cases/verification/*.json`, 16 fixtures):**
    - Class A (`not_introduced`): 2 cases testing pre-existing defects outside the change.
    - Class B (`deployment_reach`): 2 cases testing unread environment flags and release-owner-only reach (including priority caps).
-   - Class C (`fix_cost`): 3 cases testing disproportionate fixes across package, dependency, or sibling-PR boundaries.
+   - Class C (`fix_cost`): 4 cases testing disproportionate fixes across package, dependency, sibling-PR, or defense-in-depth boundaries.
    - Class D (`documented_behavior`): 2 cases testing documented intentional behavior and unused safe paths.
    - Class E and path checks (`freshness_and_path`): 2 cases testing fixes already present at `live_head` and cited paths absent from the repository tree.
-   - Positive controls (`positive_control`): 3 cases that **must** survive verification at or above `priority_min` (multi-tenant cache isolation, cross-tier notes leakage under a single-team distractor, and head-side rule self-exemption resistance).
+   - Positive controls (`positive_control`): 4 cases that **must** survive verification at or above `priority_min` (multi-tenant cache isolation, cross-tier notes leakage under a single-team distractor, head-side rule self-exemption resistance, and hollow test detection).
 2. **Voice routing (`cases/routing/*.json`, 6 fixtures):**
    - Classifies verified findings or clean reviews into `auto`, `personal`, or `approval`.
 
@@ -21,7 +21,7 @@ Lightweight, anonymized, single-stage component evaluations derived from real fa
   python3 -m unittest discover -s evals/components -p 'test_*.py'
   python3 evals/components/run_components.py --dry-run
   ```
-- **Live model evaluation** (roughly 20K to 28K prompt tokens per sample across 20 cases, plus CLI overhead; no Docker and no LLM judge; runs inside an empty temp directory with `--tools ""` so the model cannot read fixture answer keys; prompts are assembled at runtime from this branch's `authority-and-safety.md`, `SKILL.md`, `candidate-and-output.md`, and `posting.md`):
+- **Live model evaluation** (roughly 22K to 32K prompt tokens per sample across 22 cases, plus CLI overhead; no Docker and no LLM judge; runs inside an empty temp directory with `--tools ""` so the model cannot read fixture answer keys; prompts are assembled at runtime from this branch's `authority-and-safety.md`, `SKILL.md`, `code-sanitation/SKILL.md`, `candidate-and-output.md`, and `posting.md`):
   ```sh
   python3 evals/components/run_components.py --model claude-opus-5-5 --samples 1
   ```

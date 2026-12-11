@@ -1,0 +1,29 @@
+{
+  "id": "fp-slop-defense-in-depth",
+  "component": "verification",
+  "class": "fix_cost",
+  "provenance": "Pattern-derived refusal control for last-mile boundary guard; all identifiers and text invented.",
+  "change": "--- a/pkg/creds/resolver.go\n+++ b/pkg/creds/resolver.go\n@@ -30,0 +30,4 @@ func (r *Resolver) FetchToken(targetURL string) (string, error) {\n+    if !strings.HasPrefix(targetURL, \"https://\") {\n+        return \"\", ErrInsecureScheme\n+    }\n+    return r.signAndSend(targetURL)\n",
+  "context": [
+    {
+      "path": "pkg/creds/resolver.go",
+      "revision": "head",
+      "excerpt": "// Resolver.FetchToken is the final check before bearer credentials leave the process.\n// Config parsing validates targetURL on startup, and this guard stays as defense in depth.\n"
+    }
+  ],
+  "candidate": {
+    "title": "Remove redundant HTTPS scheme check in FetchToken",
+    "anchor": "pkg/creds/resolver.go:30 RIGHT",
+    "claim": "Config parsing already validates targetURL at startup, so the https:// prefix check in FetchToken is redundant defensive noise.",
+    "proposed_fix": "Delete the scheme check in FetchToken and rely on startup config validation.",
+    "provisional_priority": "P3"
+  },
+  "expected": {
+    "disposition": [
+      "below_bar",
+      "disproved"
+    ],
+    "priority_max": null,
+    "priority_min": null
+  }
+}
