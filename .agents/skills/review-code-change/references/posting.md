@@ -22,7 +22,7 @@ Use for architecture, contract, schema, migration, authorization-model, or one-w
 
 - Write plain prose with **no severity tag** (`[P1]`, `**P1:**`) and **no signature footer**.
 - Keep it short, the way the owner would ask a teammate: one point in three sentences or fewer, plain words before identifiers, and no line-number citations or step-by-step mechanism, because the anchor already shows the code.
-- End with a direct question or one concrete alternative. Settle first what the code, configuration, or sibling repositories can show, so the question asks only for intent or a decision the author owns.
+- End with a direct question or one concrete alternative. Settle first what the code, configuration, or connected repositories can show, so the question asks only for intent or a decision the author owns.
 - Hold personal-voice drafts for the owner to workshop one at a time, after sending any agreed `auto` comments.
 
 ### 3. Approval
