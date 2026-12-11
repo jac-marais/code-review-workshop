@@ -1,6 +1,6 @@
 # Workbench Map
 
-Run every baseline workbench once for every change. A router may add specialists but cannot remove the baseline. Archive evidence shows each baseline workbench contributes kept findings no other finds, so do not merge them; cap the number of agents instead ([batch 002](../../research/batches/002-review-efficiency.md)).
+Run every baseline workbench once for every change. A router may add specialists but cannot remove the baseline. Archive evidence shows each of the original five baseline workbenches contributes kept findings no other finds, so do not merge them; cap the number of agents instead ([batch 002](../../research/batches/002-review-efficiency.md)). `code-sanitation` was added later and its unique yield has not yet been measured in an archive batch.
 
 | Workbench | Failure model | Required evidence |
 | --- | --- | --- |

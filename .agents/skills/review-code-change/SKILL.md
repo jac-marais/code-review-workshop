@@ -69,7 +69,7 @@ The review lead owns the shared candidate ledger. It verifies and deduplicates a
 - Require a concrete trigger, complete causal path, material consequence, useful changed-line anchor, and smallest complete fix direction.
 - For P0 and P1 issues, require executable reproduction, a complete static or type proof, or strong contract evidence with a concrete counterexample.
 - A green test proves only the exercised path.
-- Drop generic style preferences, praise, vague hardening, unsupported hypotheticals, mechanically enforced issues, and pre-existing defects the change did not worsen. Concrete, citation-backed findings from the five [`Code Sanitation`](../code-sanitation/SKILL.md) columns that survive its refusals remain in scope.
+- Drop generic style preferences, praise, vague hardening, unsupported hypotheticals, mechanically enforced issues, and pre-existing defects the change did not worsen. Concrete, citation-backed, changed-line findings from the [`Code Sanitation`](../code-sanitation/SKILL.md) columns that survive its refusals remain in scope.
 
 ## Complete Or Incomplete
 
