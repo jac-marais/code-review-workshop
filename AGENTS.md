@@ -32,5 +32,5 @@
 
 ## Done
 
-- Candidate issues stay private until verified from raw evidence; return only useful changed-line comments, checks run, cleared behavior, and material limits.
+- Candidate issues stay private until verified from raw evidence; return only what the review skill's [Return](.agents/skills/review-code-change/SKILL.md#return) section lists.
 - Default to `delivery_state: draft` with no platform side effects, report `review_status: incomplete` whenever required scope, a mandatory workbench, or a required check cannot finish, and pass the result validator.

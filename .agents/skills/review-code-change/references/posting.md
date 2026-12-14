@@ -21,8 +21,8 @@ Use for machine-verified defects the owner has not personally rewritten: concret
 Use for architecture, contract, schema, migration, authorization-model, or one-way-door calls the owner will stand behind and defend: adding a new table when an existing model fits, introducing a new environment variable, changing public contract or migration semantics, or questioning feature scope.
 
 - Write plain prose with **no severity tag** (`[P1]`, `**P1:**`) and **no signature footer**.
-- Keep it short, the way the owner would ask a teammate: one point in three sentences or fewer, plain words before identifiers, and no line-number citations or step-by-step mechanism, because the anchor already shows the code.
-- End with a direct question or one concrete alternative. Settle first what the code, configuration, or connected repositories can show, so the question asks only for intent or a decision the author owns.
+- Keep it short, the way the owner would ask a teammate: one point in three sentences or fewer, plain words before identifiers, and no line-number citations or step-by-step mechanism, because the anchor already shows the code. Name who acts and the exact state instead of paraphrasing them.
+- End with one recommended direction, not a choice between two fixes, because picking the direction is the reviewer's job. Ask a direct question only for intent or a decision the author owns, after settling what the code, configuration, or connected repositories can show.
 - Hold personal-voice drafts for the owner to workshop one at a time, after sending any agreed `auto` comments.
 
 ### 3. Approval
