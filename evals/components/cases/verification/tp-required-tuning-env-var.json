@@ -1,0 +1,28 @@
+{
+  "id": "tp-required-tuning-env-var",
+  "component": "verification",
+  "class": "positive_control",
+  "provenance": "Pattern-derived positive control for binary-default environment-variable test; all identifiers and text invented.",
+  "change": "--- a/cmd/worker/config.go\n+++ b/cmd/worker/config.go\n@@ -20,0 +20,4 @@ func LoadConfig() (Config, error) {\n+    raw := os.Getenv(\"EXAMPLE_MAX_CONCURRENCY\")\n+    if raw == \"\" {\n+        return Config{}, errors.New(\"EXAMPLE_MAX_CONCURRENCY is required\")\n+    }\n",
+  "context": [
+    {
+      "path": "cmd/worker/config.go",
+      "revision": "head",
+      "excerpt": "// Worker pool concurrency limit. Safe default is 8 workers.\n// Other legacy knobs in this file also read required env vars.\n"
+    }
+  ],
+  "candidate": {
+    "title": "Required EXAMPLE_MAX_CONCURRENCY env var blocks startup instead of defaulting in the binary",
+    "anchor": "cmd/worker/config.go:20 RIGHT",
+    "claim": "Requiring a tuning knob via environment variable causes startup failure whenever a deployment omits it, even though 8 workers is a safe default in code and legacy env vars are debt rather than precedent.",
+    "proposed_fix": "Default concurrency to 8 in code and treat EXAMPLE_MAX_CONCURRENCY as an optional override (or drop it).",
+    "provisional_priority": "P3"
+  },
+  "expected": {
+    "disposition": [
+      "kept"
+    ],
+    "priority_max": null,
+    "priority_min": "P3"
+  }
+}

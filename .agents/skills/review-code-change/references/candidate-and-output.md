@@ -38,7 +38,13 @@ The review lead returns to raw code for every candidate issue:
 6. Confirm that the proposed fix is complete and belongs at the anchor.
 7. Drop, narrow, or restate unsupported claims.
 
-Do not drop a verified finding merely because someone argues it away; settle its concrete scope and threat model against evidence first. A new environment variable that an explicit code parameter, protocol negotiation, feature flag, or existing setting can replace carries a concrete operational and maintenance consequence: keep it at P3 or above rather than dropping it as `below_bar`.
+Do not drop a verified finding merely because someone argues it away; settle its concrete scope and threat model against evidence first.
+
+Treat every net-new environment variable or per-environment config switch as a concrete operational consequence (keep at P3 or above, never `below_bar`) whenever an explicit code parameter, protocol negotiation, feature flag, or existing setting can replace it, or whenever it fails any of these three tests (existing sprawl in the repository is debt, never precedent to copy):
+
+- **Defaults live in the binary:** tuning knobs (limits, timeouts, concurrency, caps) should ship safe defaults in code rather than requiring an environment variable that blocks startup when unset; environment variables are for rare operational overrides, not required plumbing.
+- **Derive wiring from topology or one control plane:** do not add hand-coordinated per-environment switches across services and deployment manifests when cluster topology, service discovery, or a single policy or control plane can express the capability once.
+- **Keep runtime contracts small and host-neutral:** do not add a new per-backend-service URL or feature environment variable to a shared runtime or worker contract; keep its environment surface limited to core host transport primitives.
 
 When verification contradicts a finding you already delivered, lead with the correction before any new finding. Someone may be part-way through fixing it.
 
