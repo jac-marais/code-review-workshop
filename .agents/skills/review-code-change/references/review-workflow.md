@@ -69,7 +69,7 @@ Workbenches can run in rounds. The lead can share corrected facts and new valida
 
 ### Behavior And Contracts
 
-Trace entry points through callers, callees, types, schemas, public APIs, compatibility, and requirements treated as claims. Seek concrete broken behavior and ownership errors. Scrutinize every new environment variable as a lasting operational contract: push back when a simpler code or configuration alternative fits (see [`candidate-and-output.md`](candidate-and-output.md#verification)), and verify its default, unset behavior, and deployment wiring when it is genuinely required.
+Trace entry points through callers, callees, types, schemas, public APIs, compatibility, and requirements treated as claims. Seek concrete broken behavior and ownership errors. Scrutinize every new environment variable as a lasting operational contract: push back when it fails the three-part environment-variable test in [`candidate-and-output.md`](candidate-and-output.md#verification), and verify its default, unset behavior, and deployment wiring when it is genuinely required.
 
 ### State And Failure
 
