@@ -92,6 +92,7 @@ Return the review response, not the private candidate ledger:
 - `review_status` and `delivery_state`;
 - output comments, or the handoff in [`candidate-and-output.md`](references/candidate-and-output.md) when the findings go to whoever does the work;
 - checks run and their exact scope;
+- every environment variable or per-environment switch the change adds that did not exist before, totaled across a stack, even when each one is verified as required, so the owner decides whether to push back;
 - behavior investigated and cleared, so the next reader stops rather than re-deriving it;
 - material limits when they affect confidence or completeness.
 
