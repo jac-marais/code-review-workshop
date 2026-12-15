@@ -297,6 +297,7 @@ def validate_ledger(records: list[Any], result: dict) -> list[str]:
     comment_ids = {c.get("issue_id") for c in result.get("output_comments", []) if isinstance(c, dict)}
     suppression_ids = {s.get("issue_id") for s in result.get("suppressions", []) if isinstance(s, dict)}
     candidate_ids: set[str] = set()
+    candidate_dispositions: dict[str, str] = {}
     kept_ids: set[str] = set()
     discussion_ids: set[str] = set()
     for index, record in enumerate(records):
@@ -315,6 +316,8 @@ def validate_ledger(records: list[Any], result: dict) -> list[str]:
         if disposition not in DISPOSITIONS:
             errors.append(f"{prefix}.disposition is invalid: {disposition}")
             continue
+        if is_string(candidate_id):
+            candidate_dispositions[candidate_id] = disposition
         issue_id = record.get("issue_id")
         if disposition not in DISPOSITIONS_WITH_ISSUE:
             continue
@@ -330,6 +333,21 @@ def validate_ledger(records: list[Any], result: dict) -> list[str]:
         errors.append(f"output comment has no kept or merged ledger candidate: {issue_id}")
     for issue_id in sorted(suppression_ids - discussion_ids, key=str):
         errors.append(f"suppression has no existing_discussion ledger candidate: {issue_id}")
+    for index, entry in enumerate(result.get("cleared", [])):
+        if not isinstance(entry, dict):
+            continue
+        from_candidate = entry.get("from_candidate")
+        if not is_string(from_candidate):
+            continue
+        if from_candidate not in candidate_dispositions:
+            errors.append(
+                f"cleared[{index}].from_candidate does not name a ledger candidate: {from_candidate}"
+            )
+        elif candidate_dispositions[from_candidate] != "disproved":
+            errors.append(
+                f"cleared[{index}].from_candidate must have disposition 'disproved', "
+                f"got '{candidate_dispositions[from_candidate]}': {from_candidate}"
+            )
     return errors
 
 

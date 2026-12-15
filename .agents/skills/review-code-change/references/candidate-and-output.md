@@ -38,7 +38,7 @@ The review lead returns to raw code for every candidate issue:
 6. Confirm that the proposed fix is complete and belongs at the anchor.
 7. Drop, narrow, or restate unsupported claims.
 
-Do not drop a verified finding merely because someone argues it away; settle its concrete scope and threat model against evidence first.
+Do not drop a verified finding merely because someone argues it away; settle its concrete scope and threat model against evidence first. A real defect on a narrow or non-default caller path is a priority adjustment (down to P3), not a reason to drop it without counter-evidence; apply caller and configuration assumptions consistently across every draft in the same review.
 
 Treat every net-new environment variable or per-environment config switch as a concrete operational consequence (keep at P3 or above, never `below_bar`) whenever an explicit code parameter, protocol negotiation, feature flag, or existing setting can replace it, or whenever it fails any of these three tests (existing sprawl in this repository or a sibling service is debt, never precedent to copy):
 
@@ -84,7 +84,7 @@ Record each suppressed duplicate in `suppressions` with a stable issue identity,
 
 ## Cleared Behavior
 
-Record in `cleared` every behavior a workbench investigated and found sound, and every candidate verification disproved. Give each the behavior examined, where it lives, and the evidence that settled it.
+Record in `cleared` every behavior a workbench investigated and found sound, and every candidate verification disproved. Give each the behavior examined, where it lives, and the evidence that settled it. Only a candidate with disposition `disproved` may be referenced by `from_candidate`; never clear a candidate dropped as `below_bar`, `not_introduced`, or `existing_discussion`.
 
 This is the review's other product. A reader who knows the ordering guard holds, the two identity paths agree, and the database tests do run in CI stops there instead of re-deriving all three. Without a home in the record, that work survives only in prose and the next reviewer repeats it.
 

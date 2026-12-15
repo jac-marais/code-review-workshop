@@ -322,6 +322,60 @@ class ValidateCandidateLedgerTests(unittest.TestCase):
         ]
         self.assertEqual(validate_ledger(ledger, result), [])
 
+    def test_cleared_from_candidate_requires_disproved_ledger_entry(self) -> None:
+        result = valid_result()
+        result["cleared"] = [
+            {
+                "behavior": "Retry backoff stays bounded under transient errors.",
+                "locator": "source.ts",
+                "evidence": "Loop caps attempt count at 3 before rethrowing.",
+                "from_candidate": "state-disproved",
+            }
+        ]
+        ledger = valid_ledger() + [
+            {
+                "candidate_id": "state-disproved",
+                "workbench": "state-and-failure",
+                "title": "Retry loop appears unbounded",
+                "disposition": "disproved",
+                "reason": "Loop breaks after three attempts.",
+            }
+        ]
+        self.assertEqual(validate_ledger(ledger, result), [])
+
+        for bad_candidate, expected_disp in (
+            ("design-1", "below_bar"),
+            ("state-1", "kept"),
+            ("security-1", "merged"),
+        ):
+            bad_result = valid_result()
+            bad_result["cleared"] = [
+                {
+                    "behavior": "Checked behavior",
+                    "locator": "source.ts",
+                    "evidence": "Reviewed.",
+                    "from_candidate": bad_candidate,
+                }
+            ]
+            errors = validate_ledger(ledger, bad_result)
+            self.assertTrue(
+                any(f"got '{expected_disp}'" in item for item in errors),
+                f"expected disposition error for {bad_candidate}, got {errors}",
+            )
+
+        unknown_result = valid_result()
+        unknown_result["cleared"] = [
+            {
+                "behavior": "Checked behavior",
+                "locator": "source.ts",
+                "evidence": "Reviewed.",
+                "from_candidate": "no-such-candidate",
+            }
+        ]
+        self.assertTrue(
+            any("does not name a ledger candidate" in item for item in validate_ledger(ledger, unknown_result))
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

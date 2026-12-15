@@ -23,6 +23,8 @@ Skip clustering only when the whole change fits one reviewer's context; still bu
 - every binary, how it is built, what it imports, and where activities, routes, jobs, and handlers register, because a change to code no binary reaches is a recurring and invisible defect that symbol-level grep cannot find;
 - constants and contracts duplicated across languages or services, and how each is delivered;
 - the rules the target repository states for its own code and the files it names as the owner of a contract (a wire-name registry, a schema, a test convention), restated as located claims under the boundary in [`authority-and-safety.md`](authority-and-safety.md#fixed-authority);
+- for protocol or wire changes, the authoritative contract or schema file alongside any client wrapper that omits or summarizes response fields;
+- synchronization, locking, and ordering primitives added, narrowed, or removed relative to base (including deleted lines), and any shared mutable state read and written across suspension or I/O boundaries;
 - for each general-purpose helper or test double the change adds, the implementations the repository already has, and what each one guards that the new one does not;
 - configuration, deployment values, and any new environment variable the change introduces (cross-environment wiring, default, and unset behavior);
 - the frozen scope facts and the existing-discussion inventory;
@@ -73,7 +75,7 @@ Trace entry points through callers, callees, types, schemas, public APIs, compat
 
 ### State And Failure
 
-Trace state transitions, partial effects, races, time, retries, cancellation, resource limits, dependency failures, recovery, and observability. Challenge happy-path tests with counterexamples. When the change adds an invariant to stored or cached state, follow every other operation that writes, copies, or deletes that state, and check that a copy handed across a cache or snapshot boundary no longer shares mutable parts with its source.
+Trace state transitions, partial effects, races, time, retries, cancellation, resource limits, dependency failures, recovery, and observability. Challenge happy-path tests with counterexamples. When the change adds an invariant to stored or cached state, follow every other operation that writes, copies, or deletes that state, and check that a copy handed across a cache or snapshot boundary no longer shares mutable parts with its source. When a change removes or narrows a lock or mutates shared state across suspension points, trace interleaved callers (slow requests, stale responses, retries, and concurrent deletes or resets), not only sequential calls.
 
 ### Security And Privacy
 
@@ -97,7 +99,7 @@ Each workbench returns its scope, evidence, candidate issues, cleared behavior, 
 
 ## 7. Re-Review After New Commits
 
-Use delta mode when a completed review of the same pull request or branch exists under `review-work/pr-reviews/` at an older head. In the archive, later rounds cost as much as first reviews although 87% to 92% of their files had not changed. They still found real defects: of 34 later-round findings, 13 were in fix code and 14 were counterexamples the fix did not cover. So delta mode narrows the code read, not the questions asked.
+Use delta mode when a completed review of the same pull request or branch exists under `review-work/pr-reviews/` at an older head. In the archive, later rounds cost as much as first reviews although 87% to 92% of their files had not changed. They still found real defects: of 34 later-round findings, 13 were in fix code and 14 were counterexamples the fix did not cover. So delta mode narrows the code read, not the questions asked. Run delta mode on every follow-up fix commit touching stateful or concurrent logic rather than carrying forward verification from an earlier head.
 
 Write `delta-scope.json` before any workbench runs. It records the prior review ID, the prior and new heads, and these scope parts:
 
