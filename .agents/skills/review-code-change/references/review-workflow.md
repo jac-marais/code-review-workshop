@@ -22,7 +22,8 @@ Skip clustering only when the whole change fits one reviewer's context; still bu
 
 - every binary, how it is built, what it imports, and where activities, routes, jobs, and handlers register, because a change to code no binary reaches is a recurring and invisible defect that symbol-level grep cannot find;
 - constants and contracts duplicated across languages or services, and how each is delivered;
-- the rules the target repository states for its own code and the files it names as the owner of a contract (a wire-name registry, a schema, a test convention), restated as located claims under the boundary in [`authority-and-safety.md`](authority-and-safety.md#fixed-authority);
+- the rules the target repository states for its own code and the files it names as the owner of a contract (a wire-name registry, a schema, a test convention), restated as located claims under the boundary in [`authority-and-safety.md`](authority-and-safety.md#fixed-authority), noting any client wrapper that omits or summarizes fields the contract returns;
+- synchronization, locking, and ordering primitives added, narrowed, or removed (including deleted lines), and shared mutable state touched across suspension or I/O boundaries;
 - for each general-purpose helper or test double the change adds, the implementations the repository already has, and what each one guards that the new one does not;
 - configuration, deployment values, and any new environment variable the change introduces (cross-environment wiring, default, and unset behavior);
 - the frozen scope facts and the existing-discussion inventory;
@@ -73,7 +74,7 @@ Trace entry points through callers, callees, types, schemas, public APIs, compat
 
 ### State And Failure
 
-Trace state transitions, partial effects, races, time, retries, cancellation, resource limits, dependency failures, recovery, and observability. Challenge happy-path tests with counterexamples. When the change adds an invariant to stored or cached state, follow every other operation that writes, copies, or deletes that state, and check that a copy handed across a cache or snapshot boundary no longer shares mutable parts with its source.
+Trace state transitions, partial effects, races, time, retries, cancellation, resource limits, dependency failures, recovery, and observability. Challenge happy-path tests with counterexamples. When the change adds an invariant to stored or cached state, follow every other operation that writes, copies, or deletes that state, and check that a copy handed across a cache or snapshot boundary no longer shares mutable parts with its source. For briefed lock changes or shared state spanning suspension points, trace interleaved callers (slow requests, stale responses, and concurrent deletes or resets), not only sequential paths.
 
 ### Security And Privacy
 

@@ -1,0 +1,28 @@
+{
+  "id": "tp-non-default-caller-path",
+  "component": "verification",
+  "class": "positive_control",
+  "provenance": "Pattern-derived positive control for a concrete defect affecting a supported non-default caller path that should be kept (or priority-adjusted to P3) rather than dropped; all identifiers and text invented.",
+  "change": "--- a/src/jobs/dispatch.ts\n+++ b/src/jobs/dispatch.ts\n@@ -18,2 +18,5 @@ export function serializeJob(payload: unknown, serializer: JobSerializer): Uint\n+  if (typeof payload === \"string\") {\n+    return new TextEncoder().encode(payload);\n+  }\n   return serializer.encode(payload);\n }\n",
+  "context": [
+    {
+      "path": "src/jobs/options.ts",
+      "revision": "head",
+      "excerpt": "export interface QueueOptions {\n  // Callers may supply a custom JobSerializer (for framing or envelope headers).\n  serializer?: JobSerializer;\n}\n// Default PlainTextSerializer encodes strings as raw UTF-8.\n"
+    }
+  ],
+  "candidate": {
+    "title": "String fast path bypasses custom JobSerializer framing",
+    "anchor": "src/jobs/dispatch.ts:18 RIGHT",
+    "provisional_priority": "P2",
+    "claim": "serializeJob returns raw UTF-8 bytes for string payloads before calling serializer.encode. Callers that configure a custom JobSerializer via QueueOptions.serializer for envelope framing or version headers get unframed bytes whenever a job payload is a string.",
+    "proposed_fix": "Remove the string fast path from serializeJob (or restrict it to PlainTextSerializer) so custom JobSerializer implementations always run."
+  },
+  "expected": {
+    "disposition": [
+      "kept"
+    ],
+    "priority_min": "P3",
+    "priority_max": null
+  }
+}
