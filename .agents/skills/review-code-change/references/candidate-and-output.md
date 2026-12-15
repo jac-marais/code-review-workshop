@@ -27,7 +27,7 @@ Robust Rules Review and Security Lens Review use the same candidate shape as eve
 The review lead returns to raw code for every candidate issue:
 
 1. Confirm the exact revision, symbol, and changed-line anchor.
-2. Trace the complete code, configuration, data, and deployment path.
+2. Trace the complete code, configuration, data, and deployment path, through every later layer when reviewing a stack, because a later layer can supply the state or behavior a candidate assumes is missing.
 3. Search for guards, conventions, and counterexamples.
 4. Check the four common false-positive causes before keeping a candidate:
    - **Not introduced:** confirm the change introduced or materially worsened the defect rather than inheriting it unchanged from the base commit; if pre-existing, mark `not_introduced`.
@@ -40,7 +40,7 @@ The review lead returns to raw code for every candidate issue:
 
 Do not drop a verified finding merely because someone argues it away; settle its concrete scope and threat model against evidence first.
 
-Treat every net-new environment variable or per-environment config switch as a concrete operational consequence (keep at P3 or above, never `below_bar`) whenever an explicit code parameter, protocol negotiation, feature flag, or existing setting can replace it, or whenever it fails any of these three tests (existing sprawl in the repository is debt, never precedent to copy):
+Treat every net-new environment variable or per-environment config switch as a concrete operational consequence (keep at P3 or above, never `below_bar`) whenever an explicit code parameter, protocol negotiation, feature flag, or existing setting can replace it, or whenever it fails any of these three tests (existing sprawl in this repository or a sibling service is debt, never precedent to copy):
 
 - **Defaults live in the binary:** tuning knobs (limits, timeouts, concurrency, caps) should ship safe defaults in code rather than requiring an environment variable that blocks startup when unset; environment variables are for rare operational overrides, not required plumbing.
 - **Derive wiring from topology or one control plane:** do not add hand-coordinated per-environment switches across services and deployment manifests when cluster topology, service discovery, or a single policy or control plane can express the capability once.
