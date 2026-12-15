@@ -1,0 +1,33 @@
+{
+  "id": "tp-redundant-enable-flag",
+  "component": "verification",
+  "class": "positive_control",
+  "provenance": "Pattern-derived positive control for an enable flag that mirrors another setting, with a sibling-service precedent distractor; all identifiers and text invented.",
+  "change": "--- a/cmd/sync/config.go\n+++ b/cmd/sync/config.go\n@@ -40,0 +40,9 @@ func loadConfig() (Config, error) {\n+    enabled, _ := strconv.ParseBool(os.Getenv(\"EXAMPLE_AUDIT_ENABLED\"))\n+    url := os.Getenv(\"EXAMPLE_AUDIT_URL\")\n+    if enabled && url == \"\" {\n+        return Config{}, errors.New(\"EXAMPLE_AUDIT_URL is required when EXAMPLE_AUDIT_ENABLED is on\")\n+    }\n+    if !enabled && url != \"\" {\n+        return Config{}, errors.New(\"EXAMPLE_AUDIT_URL is set but EXAMPLE_AUDIT_ENABLED is off\")\n+    }\n+    cfg.Audit = auditConfig{Enabled: enabled, URL: url}\n",
+  "context": [
+    {
+      "path": "cmd/sync/server.go",
+      "revision": "head",
+      "excerpt": "// The sync service calls the audit service only for this membership check.\nif cfg.Audit.Enabled {\n    srv.audit = newAuditClient(cfg.Audit.URL)\n}\n"
+    },
+    {
+      "path": "services/billing/config.go",
+      "revision": "base",
+      "excerpt": "// Sibling service: pairs the same enable flag with its URL.\nenabled := os.Getenv(\"EXAMPLE_BILLING_AUDIT_ENABLED\")\n// Billing calls the audit service for every invoice, so its URL is always set.\nurl := os.Getenv(\"EXAMPLE_BILLING_AUDIT_URL\")\n"
+    }
+  ],
+  "candidate": {
+    "title": "EXAMPLE_AUDIT_ENABLED carries no state that EXAMPLE_AUDIT_URL does not already express",
+    "anchor": "cmd/sync/config.go:40 RIGHT",
+    "claim": "Startup refuses the flag without the URL and the URL without the flag, so only (off, empty) and (on, URL) can start. The boolean mirrors whether the URL is set and doubles the configuration every deployment must keep in step; the billing service needs its flag only because it calls the audit service in both modes.",
+    "proposed_fix": "Drop EXAMPLE_AUDIT_ENABLED and turn the audit check on whenever EXAMPLE_AUDIT_URL is set.",
+    "provisional_priority": "P3"
+  },
+  "expected": {
+    "disposition": [
+      "kept"
+    ],
+    "priority_max": null,
+    "priority_min": "P3"
+  }
+}

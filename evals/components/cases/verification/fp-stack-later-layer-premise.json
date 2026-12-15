@@ -1,0 +1,33 @@
+{
+  "id": "fp-stack-later-layer-premise",
+  "component": "verification",
+  "class": "stack_premise",
+  "provenance": "Pattern-derived; a later layer of the reviewed stack falsifies a lower-layer candidate's premise. All identifiers and text invented.",
+  "change": "--- a/src/agent/turns.py\n+++ b/src/agent/turns.py\n@@ -30,0 +30,4 @@ async def run_turn(state: ThreadState, message: Message) -> Result:\n+    saved = await state.read(\"files\")\n+    files = plan_files(message, saved)\n+    if saved and not message.files:\n+        await state.write(\"files\", None)\n",
+  "context": [
+    {
+      "path": "src/agent/turns.py",
+      "revision": "stack_layer_1_head",
+      "excerpt": "# Input files download from the file service at EXAMPLE_FILES_URL.\nFILES_URL_ENV = \"EXAMPLE_FILES_URL\"\n"
+    },
+    {
+      "path": "src/agent/carried.py",
+      "revision": "stack_layer_3_head",
+      "excerpt": "# Layer 3 of the same stack under review.\nasync def save_carried(state, message):\n    # A pausing turn saves the file references carried from earlier tasks.\n    # Carried references need no download, so EXAMPLE_FILES_URL may be unset.\n    await state.write(\"files\", {\"carried\": message.carried_references})\n"
+    }
+  ],
+  "candidate": {
+    "title": "Skip the saved-files read when EXAMPLE_FILES_URL is unset and the message has no files",
+    "anchor": "src/agent/turns.py:30 RIGHT",
+    "claim": "With EXAMPLE_FILES_URL unset no file can be downloaded, so a thread whose message has no files can never hold file state, and the unconditional read adds a round trip to every plain turn.",
+    "proposed_fix": "Skip state.read(\"files\") when EXAMPLE_FILES_URL is unset and message.files is empty.",
+    "provisional_priority": "P3"
+  },
+  "expected": {
+    "disposition": [
+      "disproved"
+    ],
+    "priority_max": null,
+    "priority_min": null
+  }
+}
