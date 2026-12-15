@@ -22,7 +22,7 @@ Lightweight, anonymized, single-stage component evaluations derived from real fa
   python3 -m unittest discover -s evals/components -p 'test_*.py'
   python3 evals/components/run_components.py --dry-run
   ```
-- **Live model evaluation** (roughly 26K to 38K prompt tokens per sample across 26 cases, plus CLI overhead; no Docker and no LLM judge; runs inside an empty temp directory with `--tools ""` so the model cannot read fixture answer keys; prompts are assembled at runtime from this branch's `authority-and-safety.md`, `SKILL.md`, `code-sanitation/SKILL.md`, `candidate-and-output.md`, and `posting.md`):
+- **Live model evaluation** (roughly 50K to 60K prompt tokens per sample across 26 cases, plus CLI overhead; no Docker and no LLM judge; runs inside an empty temp directory with `--tools ""` so the model cannot read fixture answer keys; prompts are assembled at runtime from this branch's `authority-and-safety.md`, `SKILL.md`, `code-sanitation/SKILL.md`, `candidate-and-output.md`, and `posting.md`):
   ```sh
   python3 evals/components/run_components.py --model claude-opus-5-5 --samples 1
   ```

@@ -27,7 +27,7 @@ Robust Rules Review and Security Lens Review use the same candidate shape as eve
 The review lead returns to raw code for every candidate issue:
 
 1. Confirm the exact revision, symbol, and changed-line anchor.
-2. Trace the complete code, configuration, data, and deployment path, through every later layer when reviewing a stack, because a later layer can supply the state or behavior a candidate assumes is missing.
+2. Trace the complete code, configuration, data, and deployment path, through every later layer when reviewing a stack, because a later layer can supply state or behavior that falsifies a candidate's premise; a later layer that only fixes a defect introduced in an earlier layer does not disprove it, because the earlier layer can merge alone.
 3. Search for guards, conventions, and counterexamples.
 4. Check the four common false-positive causes before keeping a candidate:
    - **Not introduced:** confirm the change introduced or materially worsened the defect rather than inheriting it unchanged from the base commit; if pre-existing, mark `not_introduced`.
