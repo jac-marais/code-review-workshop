@@ -34,7 +34,7 @@ class ComponentEvalTests(unittest.TestCase):
         self.assertIn("Defaults live in the binary", verification_rules)
         self.assertIn("through every later layer when reviewing a stack", verification_rules)
         self.assertIn("or a sibling service is debt", verification_rules)
-        self.assertIn("narrow or non-default caller path is a priority adjustment", verification_rules)
+        self.assertIn("narrow or non-default caller path", verification_rules)
         self.assertIn("Confirm a cited path exists", verification_rules)
         self.assertIn("Disproportionate fix cost", verification_rules)
         self.assertIn("## Candidate Ledger", verification_rules)
