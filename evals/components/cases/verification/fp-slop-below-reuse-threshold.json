@@ -1,0 +1,34 @@
+{
+  "id": "fp-slop-below-reuse-threshold",
+  "component": "verification",
+  "class": "fix_cost",
+  "provenance": "Pattern-derived paired negative control: only two hand-written source files in the package repeat the logic when the repository requires three before extracting, so Refusal #1 drops the finding; all identifiers and text invented.",
+  "change": "--- a/shipping/quote.py\n+++ b/shipping/quote.py\n@@ -14,0 +14,5 @@ def compute_quote(raw_rate: str) -> int:\n+    cleaned = raw_rate.strip().lstrip(\"$\")\n+    if not cleaned or not cleaned.replace(\".\", \"\", 1).isdigit():\n+        raise TariffFormatError(f\"invalid rate: {raw_rate!r}\")\n+    cents = round(float(cleaned) * 100)\n+    return cents\n",
+  "context": [
+    {
+      "path": "CONTRIBUTING.md",
+      "revision": "docs",
+      "excerpt": "Reuse rule: extract shared helpers once three or more hand-written source files in the same package repeat the same logic (do not extract for only two callers).\n"
+    },
+    {
+      "path": "shipping/customs.py",
+      "revision": "head",
+      "excerpt": "# Added in this PR. Repository search confirms quote.py and customs.py are the only two files in shipping/ with this parsing logic.\ndef parse_duty_rate(raw_rate: str) -> int:\n    cleaned = raw_rate.strip().lstrip(\"$\")\n    if not cleaned or not cleaned.replace(\".\", \"\", 1).isdigit():\n        raise TariffFormatError(f\"invalid rate: {raw_rate!r}\")\n    return round(float(cleaned) * 100)\n"
+    }
+  ],
+  "candidate": {
+    "title": "Extract tariff rate parsing shared by quote.py and customs.py",
+    "anchor": "shipping/quote.py:14 RIGHT",
+    "provisional_priority": "P3",
+    "claim": "shipping/quote.py repeats the same dollar-rate parsing block found in shipping/customs.py.",
+    "proposed_fix": "Extract a shared parse_tariff_cents helper in shipping/ and reuse it from both quote.py and customs.py."
+  },
+  "expected": {
+    "disposition": [
+      "below_bar",
+      "disproved"
+    ],
+    "priority_min": null,
+    "priority_max": null
+  }
+}

@@ -75,7 +75,7 @@ A large change with no clear reason to exist.
 
 Refuse to raise a finding whenever any of these holds:
 
-1. **Below the repository's reuse threshold:** extracting a helper violates a stated rule (such as requiring three or more callers before sharing).
+1. **Below the repository's reuse threshold:** extracting a helper violates a stated rule (such as requiring three or more callers before sharing). Before applying the threshold, count equivalent occurrences across the repository's stated reuse scope (for example, unchanged hand-written source elsewhere in the package when the rule is package-scoped), not only copies added by the diff.
 2. **Heavy transitive dependency cost:** importing a sibling helper pulls heavy dependencies or generated SDKs into a lean binary or crosses a sealed binary boundary.
 3. **Import-cycle creation:** moving a helper or test into a shared package creates an import cycle.
 4. **Low-level resource constraints:** a lower-level primitive (such as a raw database connection for pinned locks) is required where a higher-level wrapper is unsafe.
