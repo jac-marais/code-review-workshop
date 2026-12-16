@@ -65,12 +65,11 @@ def is_raw(path: Path, root: Path | None = None) -> bool:
 
 
 def is_working_output(path: Path, root: Path | None = None) -> bool:
-    check_path = path
-    if root is not None:
-        try:
-            check_path = path.relative_to(root)
-        except ValueError:
-            check_path = path
+    base = root if root is not None else ROOT
+    try:
+        check_path = path.relative_to(base)
+    except ValueError:
+        check_path = path
     return any(part in WORKING_DIRS for part in check_path.parts)
 
 

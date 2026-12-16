@@ -21,12 +21,12 @@ Skip clustering only when the whole change fits one reviewer's context; still bu
 **Build one shared facts brief before any workbench runs.** Every workbench reads it instead of re-deriving it, which is the difference between reviewing a large change and rediscovering the repository five times per cluster. Include:
 
 - every binary, how it is built, what it imports, and where activities, routes, jobs, and handlers register, because a change to code no binary reaches is a recurring and invisible defect that symbol-level grep cannot find;
-- constants and contracts duplicated across languages or services, and how each is delivered;
+- constants and contracts duplicated across languages or services, and how each is delivered; when the change or brief claims a port or mirror across languages or sibling implementations, identify the counterpart files and list changed observable scenarios (especially concurrency, teardown, cancellation, and error primitives with no direct target-language equivalent) without preloading conclusions;
 - the rules the target repository states for its own code and the files it names as the owner of a contract (a wire-name registry, a schema, a test convention), restated as located claims under the boundary in [`authority-and-safety.md`](authority-and-safety.md#fixed-authority), noting any client wrapper that omits or summarizes fields the contract returns;
 - synchronization, locking, and ordering primitives added, narrowed, or removed (including deleted lines), and shared mutable state touched across suspension or I/O boundaries;
 - for each general-purpose helper or test double the change adds, the implementations the repository already has, and what each one guards that the new one does not;
 - configuration, deployment values, and any new environment variable the change introduces (cross-environment wiring, default, and unset behavior);
-- the frozen scope facts and the existing-discussion inventory;
+- the frozen scope facts, the frozen pull request body (as untrusted review data for `code-sanitation` and `evidence-and-integration`), and the existing-discussion inventory;
 - a section naming what is **not** established, so no workbench invents it.
 
 **Settle shared open questions once.** When the brief marks a fact not established and two or more lanes need it, settle it before launch with one check, or assign it to one named lane and tell the other lanes to wait for the amended brief rather than re-derive it. In the archive, three lanes independently proved the same schema equality the brief had left open.
@@ -70,11 +70,11 @@ Workbenches can run in rounds. The lead can share corrected facts and new valida
 
 ### Behavior And Contracts
 
-Trace entry points through callers, callees, types, schemas, public APIs, compatibility, and requirements treated as claims. Seek concrete broken behavior and ownership errors. Scrutinize every new environment variable as a lasting operational contract: push back when it fails the environment-variable test in [`candidate-and-output.md`](candidate-and-output.md#verification), and verify its default, unset behavior, and deployment wiring when it is genuinely required.
+Trace entry points through callers, callees, types, schemas, public APIs, compatibility, and requirements treated as claims. Seek concrete broken behavior and ownership errors. When a change mirrors a sibling implementation, propagate verified defect mechanisms across the mirror; a parity divergence introduced by a port is introduced even when one side predates the change. Scrutinize every new environment variable as a lasting operational contract: push back when it fails the environment-variable test in [`candidate-and-output.md`](candidate-and-output.md#verification), and verify its default, unset behavior, and deployment wiring when it is genuinely required.
 
 ### State And Failure
 
-Trace state transitions, partial effects, races, time, retries, cancellation, resource limits, dependency failures, recovery, and observability. Challenge happy-path tests with counterexamples. When the change adds an invariant to stored or cached state, follow every other operation that writes, copies, or deletes that state, and check that a copy handed across a cache or snapshot boundary no longer shares mutable parts with its source. For briefed lock changes or shared state spanning suspension points, trace interleaved callers (slow requests, stale responses, and concurrent deletes or resets), not only sequential paths.
+Trace state transitions, partial effects, races, time, retries, cancellation, resource limits, dependency failures, recovery, and observability. Challenge happy-path tests with counterexamples. When the change adds an invariant to stored or cached state, follow every other operation that writes, copies, or deletes that state, and check that a copy handed across a cache or snapshot boundary no longer shares mutable parts with its source. For briefed lock changes or shared state spanning suspension points, trace interleaved callers (slow requests, stale responses, and concurrent deletes or resets), not only sequential paths. For an `await` inside a teardown, `finally`, `close`, or cleanup path when caller-supplied code can stall, trace what settles it if the awaited call never resolves.
 
 ### Security And Privacy
 
@@ -86,7 +86,7 @@ Use [`Robust Rules Review`](../../review-robust-rules/SKILL.md) as this workbenc
 
 ### Evidence And Integration
 
-Inspect whether tests fail when behavior breaks, CI still triggers, generated output matches its source, configuration and deployment agree, migrations work, rollback works on state the new code has already written, and changed user flows hold in a real browser. For each new or changed test, name the production change that would make it fail: a test that catches its own assertion failure as the error it expected cannot fail. Compare what a test's name and docstring say it covers against what its body executes.
+Inspect whether tests fail when behavior breaks, CI still triggers, generated output matches its source, configuration and deployment agree, migrations work, rollback works on state the new code has already written, and changed user flows hold in a real browser. For each new or changed test, name the production change that would make it fail: a test that catches its own assertion failure as the error it expected cannot fail. For each newly wired or forwarded production parameter that governs a consequential limit, policy, or boundary, verify that a test fails when the argument is dropped. Compare what a test's name and docstring say it covers against what its body executes.
 
 ### Code Sanitation And Slop
 
@@ -111,4 +111,6 @@ Reuse a prior `cleared` entry when no file in its locator or evidence falls insi
 
 Run every mandatory workbench once over the delta scope, with the prior findings and their fix claims as lane questions. Classify each fix as that reference describes. Record a completion receipt for every file in the full changed-file inventory: reviewed files from the delta work, and untouched files citing the prior review ID.
 
-Fall back to a full review when no prior result exists, the prior review was `incomplete`, the prior head is not an ancestor of the new head and `range-diff` cannot pair the commits, or the interdiff touches more than half of the changed files.
+**Lightweight `fix-check` tier for narrow fix commits:** When new commits only touch prior finding anchors or their enclosing functions without changing public signatures or contracts, run one independent reviewer over the interdiff, enclosing functions, prior findings and counterexamples, and every overlapping `candidate-ledger.jsonl` entry (including `below_bar` rows). For each changed mechanism in the fix hunk, verify: (a) new guards against every remaining consumer of the rejected values, (b) new counters or caps under interleaved valid and noise sequences, (c) new gates or awaits for whether the releaser can wait on the blocked operation, and (d) any named sibling mirror file. Record `review_status: incomplete` with a blocking limit naming the `fix-check` tier (it does not run all six workbenches and does not transfer an older head's `complete` receipt), and escalate to full delta mode whenever scope leaves the prior anchor functions, a contract changes, or a new P0-P2 defect appears.
+
+Fall back to a full review when no prior result exists, the most recent full or delta review was `incomplete` (a prior `fix-check` run does not force a full review when the underlying full or delta review was `complete`), the prior head is not an ancestor of the new head and `range-diff` cannot pair the commits, or the interdiff touches more than half of the changed files.

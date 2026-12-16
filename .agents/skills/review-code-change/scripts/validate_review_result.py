@@ -89,6 +89,7 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
         errors.append("every blocking limit must be a non-empty string")
 
     has_current_base_integration_check = False
+    recorded_check_names: set[str] = set()
     for index, check in enumerate(data["checks"]):
         prefix = f"checks[{index}]"
         if not isinstance(check, dict):
@@ -104,6 +105,8 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
         for key in ("name", "scope", "revision"):
             if not is_string(check[key]):
                 errors.append(f"{prefix}.{key} must be a non-empty string")
+        if is_string(check.get("name")):
+            recorded_check_names.add(check["name"].strip())
         if not isinstance(check["required"], bool):
             errors.append(f"{prefix}.required must be boolean")
         status = check["status"]
@@ -190,6 +193,21 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
                 errors.append(
                     "snapshot shows base advanced past merge base; record a check with kind 'current_base_integration'"
                 )
+            status_checks = snapshot.get("status_checks")
+            if isinstance(status_checks, dict) and status_checks.get("available") is True:
+                for field, label in (
+                    ("unsettled_names", "unsettled"),
+                    ("failed_names", "failed"),
+                ):
+                    names = status_checks.get(field)
+                    if not isinstance(names, list):
+                        continue
+                    for raw_name in names:
+                        if is_string(raw_name) and raw_name.strip() not in recorded_check_names:
+                            errors.append(
+                                f"snapshot shows {label} CI check '{raw_name.strip()}'; "
+                                "record it explicitly in checks (with status and limit if still incomplete)"
+                            )
 
     issue_ids: set[str] = set()
     for index, comment in enumerate(data["output_comments"]):

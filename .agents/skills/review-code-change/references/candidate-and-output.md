@@ -18,7 +18,7 @@ Normalize every workbench claim into:
 
 Zero candidates is valid.
 
-Return candidates compactly. Do not restate facts the shared facts brief already holds; cite the brief instead.
+Return candidates compactly. Do not restate facts the shared facts brief already holds; cite the brief instead. State the trigger, trace, consequence, and concrete fix direction rather than disposition hedges (such as "owner decides the trade"); the `smallest complete fix direction` field must hold a fix.
 
 Robust Rules Review and Security Lens Review use the same candidate shape as every other workbench.
 
@@ -30,15 +30,15 @@ The review lead returns to raw code for every candidate issue:
 2. Trace the complete code, configuration, data, and deployment path, through every later layer when reviewing a stack, because a later layer can supply state or behavior that falsifies a candidate's premise; a later layer that only fixes a defect introduced in an earlier layer does not disprove it, because the earlier layer can merge alone.
 3. Search for guards, conventions, and counterexamples.
 4. Check the four common false-positive causes before keeping a candidate:
-   - **Not introduced:** confirm the change introduced or materially worsened the defect rather than inheriting it unchanged from the base commit; if pre-existing, mark `not_introduced`.
+   - **Not introduced:** confirm the change introduced or materially worsened the defect rather than inheriting it unchanged from the base commit; if pre-existing, mark `not_introduced`. A bound or pattern copied into a new site where truncation triggers a destructive side effect (such as deleting data or flipping ownership) instead of dropping a non-critical display line is introduced.
    - **Unread deployment or trust-boundary reach:** read the actual environment values, flags, and caller permissions before asserting reach; if unverified, read them or cap priority and state the assumption explicitly.
-   - **Disproportionate fix cost:** confirm the proposed fix does not cross a package or binary boundary, pull heavy transitive dependencies, collide with active sibling pull requests, or violate repository conventions; otherwise narrow the fix or mark `below_bar`.
-   - **Documented intentional behavior:** check docs, docstrings, linked specs, and tests for explicit intended behavior; if intentional, mark `disproved`, or reframe as a `personal`-voice design question only when the contract itself is the defect.
+   - **Disproportionate fix cost:** confirm the proposed fix does not cross a package or binary boundary, pull heavy transitive dependencies, collide with active sibling pull requests, or violate repository conventions; otherwise narrow the fix or mark `below_bar`. Cut on fix cost only when every concrete fix closing the defect is disproportionate, not merely because one proposed fix is unsafe or heavy.
+   - **Documented intentional behavior:** intent evidence (docs, docstrings, linked specs, or tests) covers only the path it executes or the failure mode it explicitly accepts. A passing happy-path test (especially one added by the change under review) does not make an unexercised hang, deadlock, leak, or data loss intentional. Evaluate whether the defect exists before weighing remedies: needing the owner to choose among safe fixes changes voice (use `personal` voice with options and one recommendation) or fix wording, never disposition; mark `disproved` only when the applicable contract explicitly accepts the failure mode, or reframe as a `personal`-voice design question when that contract itself is the defect.
 5. Run the smallest safe check that settles uncertainty.
 6. Confirm that the proposed fix is complete and belongs at the anchor.
 7. Drop, narrow, or restate unsupported claims.
 
-Do not drop a verified finding merely because someone argues it away or because its trigger is a narrow or non-default caller path; cut only on concrete counter-evidence or a Verification false-positive cause above, otherwise adjust priority (down to P3). Apply caller and configuration premises consistently across every draft in the same review.
+Do not drop a verified finding merely because someone argues it away or because its trigger is a narrow or non-default caller path; cut only on concrete counter-evidence or a Verification false-positive cause above, otherwise adjust priority (down to P3). Apply caller and configuration premises consistently across every kept draft and every `cleared` surface in the same review.
 
 Treat every net-new environment variable or per-environment config switch as a concrete operational consequence (keep at P3 or above, never `below_bar`) whenever an explicit code parameter, protocol negotiation, feature flag, or existing setting can replace it, or whenever it fails any of these three tests (existing sprawl in this repository or a sibling service is debt, never precedent to copy):
 
@@ -50,7 +50,7 @@ When verification contradicts a finding you already delivered, lead with the cor
 
 ## Candidate Ledger
 
-Write every candidate to `review-work/pr-reviews/<review-id>/candidate-ledger.jsonl`, one JSON object per line, including candidates the lead raises itself (`workbench: "lead"`). Without it, nobody can later tell how many candidates verification dropped, or why.
+Write every candidate to `review-work/pr-reviews/<review-id>/candidate-ledger.jsonl`, one JSON object per line, including candidates the lead raises itself (`workbench: "lead"`). Without it, nobody can later tell how many candidates verification dropped, or why. Never bury a discovered edge-case defect in prose notes outside the ledger; record it (for example as `below_bar`) so later delta and fix-check passes can inspect it when a fix touches that symbol.
 
 ```json
 {"candidate_id": "state-1", "workbench": "state-and-failure", "title": "Cache key omits the tenant", "disposition": "kept", "issue_id": "cache-tenant-boundary", "reason": "Reproduced a cross-tenant read."}
@@ -84,7 +84,7 @@ Record each suppressed duplicate in `suppressions` with a stable issue identity,
 
 ## Cleared Behavior
 
-Record in `cleared` every behavior a workbench investigated and found sound, and every candidate verification disproved (the validator accepts `from_candidate` only for ledger entries with disposition `disproved`, never for findings kept or dropped on other grounds). Give each the behavior examined, where it lives, and the evidence that settled it.
+Record in `cleared` every behavior a workbench investigated and found sound, and every candidate verification disproved (the validator accepts `from_candidate` only for ledger entries with disposition `disproved`, never for findings kept or dropped on other grounds). Give each the behavior examined, where it lives, and the evidence that settled it. A `cleared` entry that describes an unmitigated failure scenario under in-scope callers is a candidate, not cleared behavior.
 
 This is the review's other product. A reader who knows the ordering guard holds, the two identity paths agree, and the database tests do run in CI stops there instead of re-deriving all three. Without a home in the record, that work survives only in prose and the next reviewer repeats it.
 

@@ -27,6 +27,13 @@ Rationale and reopen conditions for workshop decisions. Rules live in their owni
 - **Reason:** Requiring a fresh-eyes independent review loop to reach zero real issues, alongside passing unit tests, privacy scans, and a claims check, lets the coordinator merge low-risk workshop improvements automatically without bottlenecking on manual clicks.
 - **Reopen when:** An automated merge introduces a regression or leaks private metadata, or the owner revokes auto-merge authority.
 
+## D6, Autonomous Cross-Family Packet Council And Local Standing Orders (Authorized By Owner)
+
+- **Status:** Authorized by owner.
+- **Owner:** [`methods/consolidation.md`](../methods/consolidation.md)
+- **Reason:** Non-trivial workshop upgrades benefit from independent critique across distinct model families reading one self-contained packet (minimizing redundant tool calls and overfitting to one family's blind spots), while bootstrapping local standing orders from `local/consolidation/state.json` keeps host-specific model lineups out of the public repository and resilient to context compaction.
+- **Reopen when:** Packet maintenance overhead outweighs critique quality, or the owner changes the autonomous upgrade authority.
+
 ## Pending Owner Confirmation: D1, Canonical Auto-Review Signature
 
 - **Status:** Pending owner confirmation.

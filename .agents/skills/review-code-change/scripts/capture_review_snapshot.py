@@ -161,6 +161,97 @@ def parse_line_ranges(diff: str) -> dict[str, dict[str, list[list[int]]]]:
     return ranges
 
 
+def summarize_status_checks(raw_rollup: Any) -> dict[str, Any]:
+    """Normalize GitHub CheckRun and StatusContext entries into compact check counts."""
+    if raw_rollup is None:
+        return {"available": False}
+    if not isinstance(raw_rollup, list):
+        raise SnapshotError("platform statusCheckRollup must be a list when present")
+
+    passed = 0
+    failed = 0
+    pending = 0
+    cancelled = 0
+    unsettled_names: list[str] = []
+    seen_unsettled: set[str] = set()
+    failed_names: list[str] = []
+    seen_failed: set[str] = set()
+
+    def note_unsettled(name: str) -> None:
+        if name not in seen_unsettled:
+            seen_unsettled.add(name)
+            unsettled_names.append(name)
+
+    def note_failed(name: str) -> None:
+        if name not in seen_failed:
+            seen_failed.add(name)
+            failed_names.append(name)
+
+    for index, item in enumerate(raw_rollup):
+        if not isinstance(item, dict):
+            raise SnapshotError(f"platform statusCheckRollup[{index}] must be an object")
+        name = (
+            str(item.get("name") or item.get("context") or f"check-{index + 1}").strip()
+            or f"check-{index + 1}"
+        )
+        raw_status = item.get("status")
+        raw_conclusion = item.get("conclusion")
+        raw_state = item.get("state")
+
+        if isinstance(raw_status, str) and raw_status.strip():
+            status = raw_status.strip().upper()
+            conclusion = (
+                raw_conclusion.strip().upper()
+                if isinstance(raw_conclusion, str) and raw_conclusion.strip()
+                else ""
+            )
+            if status == "COMPLETED":
+                if conclusion in {"SUCCESS", "NEUTRAL", "SKIPPED"}:
+                    passed += 1
+                elif conclusion == "CANCELLED":
+                    cancelled += 1
+                    note_unsettled(name)
+                elif conclusion in {
+                    "FAILURE",
+                    "TIMED_OUT",
+                    "ACTION_REQUIRED",
+                    "STARTUP_FAILURE",
+                    "STALE",
+                }:
+                    failed += 1
+                    note_failed(name)
+                else:
+                    pending += 1
+                    note_unsettled(name)
+            else:
+                pending += 1
+                note_unsettled(name)
+        elif isinstance(raw_state, str) and raw_state.strip():
+            state = raw_state.strip().upper()
+            if state == "SUCCESS":
+                passed += 1
+            elif state in {"FAILURE", "ERROR"}:
+                failed += 1
+                note_failed(name)
+            else:
+                pending += 1
+                note_unsettled(name)
+        else:
+            pending += 1
+            note_unsettled(name)
+
+    return {
+        "available": True,
+        "total": len(raw_rollup),
+        "passed": passed,
+        "failed": failed,
+        "pending": pending,
+        "cancelled": cancelled,
+        "unsettled_names": unsettled_names,
+        "failed_names": failed_names,
+    }
+
+
 def extract_platform_fields(platform_facts: dict[str, Any]) -> dict[str, Any]:
     """Normalize required PR fields from gh pr view or GitHub REST/GraphQL JSON."""
     if not isinstance(platform_facts, dict):
@@ -189,6 +280,16 @@ def extract_platform_fields(platform_facts: dict[str, Any]) -> dict[str, Any]:
     if not merge_commit:
         merge_commit = platform_facts.get("merge_commit_sha")
 
+    raw_title = platform_facts.get("title")
+    pr_title = raw_title.strip() if isinstance(raw_title, str) and raw_title.strip() else None
+
+    raw_body = platform_facts.get("body")
+    body_present = "body" in platform_facts and (raw_body is None or isinstance(raw_body, str))
+    body_text = (raw_body or "") if body_present else None
+    body_length = len(body_text) if body_text is not None else None
+
+    status_checks = summarize_status_checks(platform_facts.get("statusCheckRollup"))
+
     missing = []
     if not isinstance(head_oid, str) or not head_oid.strip():
         missing.append("headRefOid")
@@ -209,6 +310,11 @@ def extract_platform_fields(platform_facts: dict[str, Any]) -> dict[str, Any]:
         "base_ref_name": base_ref_name,
         "merge_commit": merge_commit.strip() if isinstance(merge_commit, str) and merge_commit.strip() else None,
         "is_draft": platform_facts.get("isDraft"),
+        "pr_title": pr_title,
+        "pr_body_present": body_present,
+        "pr_body_text": body_text,
+        "pr_body_length": body_length,
+        "status_checks": status_checks,
     }
 
 
@@ -295,6 +401,7 @@ def build_snapshot(
     platform_facts: dict[str, Any] | None = None,
     allow_merged: bool = False,
     user_checkout: Path | None = None,
+    pr_body_output: Path | None = None,
 ) -> dict[str, Any]:
     root = Path(git(repo, "rev-parse", "--show-toplevel").strip()).resolve()
     base_oid = resolve_commit(root, base)
@@ -391,6 +498,21 @@ def build_snapshot(
         snapshot["base_ref_name"] = normalized_platform["base_ref_name"]
         snapshot["platform_base_ref_oid"] = normalized_platform["base_ref_oid"]
         snapshot["merge_commit"] = normalized_platform["merge_commit"]
+        snapshot["pr_title"] = normalized_platform["pr_title"]
+        snapshot["pr_body_present"] = normalized_platform["pr_body_present"]
+        snapshot["pr_body_length"] = normalized_platform["pr_body_length"]
+        snapshot["status_checks"] = normalized_platform["status_checks"]
+        if pr_body_output is not None:
+            if not normalized_platform["pr_body_present"]:
+                raise SnapshotError(
+                    "platform facts did not include a string 'body' field for --pr-body-output; "
+                    "pass 'body' in gh pr view --json"
+                )
+            pr_body_output.parent.mkdir(parents=True, exist_ok=True)
+            pr_body_output.write_text(normalized_platform["pr_body_text"] or "", encoding="utf-8")
+            snapshot["pr_body_path"] = str(pr_body_output.resolve())
+    elif pr_body_output is not None:
+        raise SnapshotError("--pr-body-output requires --platform-facts")
     return snapshot
 
 
@@ -437,6 +559,12 @@ def main(argv: list[str] | None = None) -> int:
         type=Path,
         help="Path to an earlier snapshot JSON; fail if head, base, PR state, or checkout status changed.",
     )
+    parser.add_argument(
+        "--pr-body-output",
+        type=non_empty_path,
+        default=None,
+        help="Optional local path to write the raw PR body text from --platform-facts as untrusted review data.",
+    )
     parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
 
@@ -459,6 +587,7 @@ def main(argv: list[str] | None = None) -> int:
             platform_facts=platform_facts,
             allow_merged=args.allow_merged,
             user_checkout=args.user_checkout,
+            pr_body_output=args.pr_body_output,
         )
         if args.compare:
             earlier = load_json(args.compare, "earlier snapshot")

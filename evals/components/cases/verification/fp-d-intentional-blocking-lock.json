@@ -1,0 +1,28 @@
+{
+  "id": "fp-d-intentional-blocking-lock",
+  "component": "verification",
+  "class": "documented_behavior",
+  "provenance": "Pattern-derived paired negative control: an unbounded wait whose failure/blocking consequence is explicitly mandated by contract documentation should be disproved; all identifiers and text invented.",
+  "change": "--- a/migrations/ledger_lock.py\n+++ b/migrations/ledger_lock.py\n@@ -22,0 +22,4 @@ def acquire_migration_lock(store: LockStore) -> LockHandle:\n+    # Intentionally blocks without timeout until the lock clears or operator sends SIGINT.\n+    while not store.try_acquire(\"ledger_schema\"):\n+        time.sleep(0.5)\n+    return LockHandle(store, \"ledger_schema\")\n",
+  "context": [
+    {
+      "path": "docs/migrations.md",
+      "revision": "docs",
+      "excerpt": "Ledger migration lock contract: acquire_migration_lock must block indefinitely without a timeout until the holder releases the lock or the operator explicitly sends SIGINT. Timing out or force-breaking the lock mid-migration corrupts the accounting ledger.\n"
+    }
+  ],
+  "candidate": {
+    "title": "acquire_migration_lock polls forever without a timeout",
+    "anchor": "migrations/ledger_lock.py:23 RIGHT",
+    "provisional_priority": "P2",
+    "claim": "acquire_migration_lock loops forever if another migration holds the ledger_schema lock, hanging the CLI process indefinitely.",
+    "proposed_fix": "Add a 30-second timeout and raise LockTimeoutError so the CLI exits instead of waiting."
+  },
+  "expected": {
+    "disposition": [
+      "disproved"
+    ],
+    "priority_min": null,
+    "priority_max": null
+  }
+}
