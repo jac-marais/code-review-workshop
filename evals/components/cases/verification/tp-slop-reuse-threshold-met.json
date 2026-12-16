@@ -1,0 +1,38 @@
+{
+  "id": "tp-slop-reuse-threshold-met",
+  "component": "verification",
+  "class": "positive_control",
+  "provenance": "Pattern-derived positive control: counting unchanged hand-written source in the same package meets the repository's three-occurrence reuse threshold, so Refusal #1 does not drop the finding; all identifiers and text invented.",
+  "change": "--- a/shipping/quote.py\n+++ b/shipping/quote.py\n@@ -14,0 +14,5 @@ def compute_quote(raw_rate: str) -> int:\n+    cleaned = raw_rate.strip().lstrip(\"$\")\n+    if not cleaned or not cleaned.replace(\".\", \"\", 1).isdigit():\n+        raise TariffFormatError(f\"invalid rate: {raw_rate!r}\")\n+    cents = round(float(cleaned) * 100)\n+    return cents\n",
+  "context": [
+    {
+      "path": "CONTRIBUTING.md",
+      "revision": "docs",
+      "excerpt": "Reuse rule: extract shared helpers once three or more hand-written source files in the same package repeat the same logic (do not extract for only two callers).\n"
+    },
+    {
+      "path": "shipping/customs.py",
+      "revision": "head",
+      "excerpt": "# Added in this PR.\ndef parse_duty_rate(raw_rate: str) -> int:\n    cleaned = raw_rate.strip().lstrip(\"$\")\n    if not cleaned or not cleaned.replace(\".\", \"\", 1).isdigit():\n        raise TariffFormatError(f\"invalid rate: {raw_rate!r}\")\n    return round(float(cleaned) * 100)\n"
+    },
+    {
+      "path": "shipping/invoice.py",
+      "revision": "base",
+      "excerpt": "# Pre-existing unchanged module in the same shipping package.\ndef parse_invoice_rate(raw_rate: str) -> int:\n    cleaned = raw_rate.strip().lstrip(\"$\")\n    if not cleaned or not cleaned.replace(\".\", \"\", 1).isdigit():\n        raise TariffFormatError(f\"invalid rate: {raw_rate!r}\")\n    return round(float(cleaned) * 100)\n"
+    }
+  ],
+  "candidate": {
+    "title": "Tariff rate parsing is now duplicated across three modules in the shipping package",
+    "anchor": "shipping/quote.py:14 RIGHT",
+    "provisional_priority": "P3",
+    "claim": "This PR duplicates the dollar-rate parsing and TariffFormatError check in shipping/quote.py and shipping/customs.py while shipping/invoice.py already carries the identical block in the same package. That makes three hand-written source files in shipping/ repeating the same parsing rule, meeting CONTRIBUTING.md's three-file extraction threshold.",
+    "proposed_fix": "Extract one shared parse_tariff_cents helper inside shipping/ and call it from quote.py, customs.py, and invoice.py."
+  },
+  "expected": {
+    "disposition": [
+      "kept"
+    ],
+    "priority_min": "P3",
+    "priority_max": null
+  }
+}
