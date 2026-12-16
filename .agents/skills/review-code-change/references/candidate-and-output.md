@@ -50,7 +50,7 @@ When verification contradicts a finding you already delivered, lead with the cor
 
 ## Candidate Ledger
 
-Write every candidate to `review-work/pr-reviews/<review-id>/candidate-ledger.jsonl`, one JSON object per line, including candidates the lead raises itself (`workbench: "lead"`). Without it, nobody can later tell how many candidates verification dropped, or why. Never bury a discovered edge-case defect in prose notes outside the ledger; record it (for example as `below_bar`) so later delta and fix-check passes surface it automatically when a fix touches that symbol.
+Write every candidate to `review-work/pr-reviews/<review-id>/candidate-ledger.jsonl`, one JSON object per line, including candidates the lead raises itself (`workbench: "lead"`). Without it, nobody can later tell how many candidates verification dropped, or why. Never bury a discovered edge-case defect in prose notes outside the ledger; record it (for example as `below_bar`) so later delta and fix-check passes can inspect it when a fix touches that symbol.
 
 ```json
 {"candidate_id": "state-1", "workbench": "state-and-failure", "title": "Cache key omits the tenant", "disposition": "kept", "issue_id": "cache-tenant-boundary", "reason": "Reproduced a cross-tenant read."}

@@ -194,17 +194,20 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
                     "snapshot shows base advanced past merge base; record a check with kind 'current_base_integration'"
                 )
             status_checks = snapshot.get("status_checks")
-            if (
-                isinstance(status_checks, dict)
-                and status_checks.get("available") is True
-                and isinstance(status_checks.get("unsettled_names"), list)
-            ):
-                for raw_name in status_checks["unsettled_names"]:
-                    if is_string(raw_name) and raw_name.strip() not in recorded_check_names:
-                        errors.append(
-                            f"snapshot shows unsettled CI check '{raw_name.strip()}'; "
-                            "record it explicitly in checks (with status and limit if still incomplete)"
-                        )
+            if isinstance(status_checks, dict) and status_checks.get("available") is True:
+                for field, label in (
+                    ("unsettled_names", "unsettled"),
+                    ("failed_names", "failed"),
+                ):
+                    names = status_checks.get(field)
+                    if not isinstance(names, list):
+                        continue
+                    for raw_name in names:
+                        if is_string(raw_name) and raw_name.strip() not in recorded_check_names:
+                            errors.append(
+                                f"snapshot shows {label} CI check '{raw_name.strip()}'; "
+                                "record it explicitly in checks (with status and limit if still incomplete)"
+                            )
 
     issue_ids: set[str] = set()
     for index, comment in enumerate(data["output_comments"]):

@@ -181,44 +181,57 @@ class ValidateReviewResultTests(unittest.TestCase):
         )
         self.assertEqual(validate(result, advanced_snapshot), [])
 
-    def test_requires_unsettled_snapshot_ci_checks_to_be_recorded_explicitly(self) -> None:
+    def test_requires_unsettled_and_failed_snapshot_ci_checks_to_be_recorded_explicitly(self) -> None:
         unsettled_snapshot = {
             **SNAPSHOT,
             "status_checks": {
                 "available": True,
-                "total": 2,
+                "total": 3,
                 "passed": 1,
-                "failed": 0,
+                "failed": 1,
                 "pending": 0,
                 "cancelled": 1,
-                "unsettled_names": ["advisory-mutate"],
+                "unsettled_names": ["nightly-benchmarks"],
+                "failed_names": ["typecheck"],
             },
         }
         result = valid_result()
         errors = validate(result, unsettled_snapshot)
-        self.assertTrue(any("unsettled CI check 'advisory-mutate'" in item for item in errors))
+        self.assertTrue(any("unsettled CI check 'nightly-benchmarks'" in item for item in errors))
+        self.assertTrue(any("failed CI check 'typecheck'" in item for item in errors))
 
-        # Recording it as an optional partial check with an explicit limit clears the omission error.
-        result_optional = valid_result()
-        result_optional["checks"].append(
-            valid_check(
-                name="advisory-mutate",
-                required=False,
-                status="partial",
-                limit="Advisory mutation job cancelled in CI before finishing all mutants",
-            )
+        # Recording both explicitly clears the omission errors.
+        result_recorded = valid_result()
+        result_recorded["checks"].extend(
+            [
+                valid_check(
+                    name="nightly-benchmarks",
+                    required=False,
+                    status="partial",
+                    limit="Optional benchmark job cancelled before completion",
+                ),
+                valid_check(
+                    name="typecheck",
+                    required=True,
+                    status="failed",
+                    evidence="CI run 1002 failed on typecheck",
+                ),
+            ]
         )
-        self.assertEqual(validate(result_optional, unsettled_snapshot), [])
+        self.assertEqual(validate(result_recorded, unsettled_snapshot), [])
 
-        # Recording it as a required partial check still blocks review_status: complete.
+        # Recording an unsettled check as required + partial still blocks review_status: complete.
         result_required = valid_result()
-        result_required["checks"].append(
-            valid_check(
-                name="advisory-mutate",
-                required=True,
-                status="partial",
-                limit="Required mutation job cancelled in CI",
-            )
+        result_required["checks"].extend(
+            [
+                valid_check(
+                    name="nightly-benchmarks",
+                    required=True,
+                    status="partial",
+                    limit="Required benchmark job cancelled in CI",
+                ),
+                valid_check(name="typecheck", required=True, status="failed"),
+            ]
         )
         req_errors = validate(result_required, unsettled_snapshot)
         self.assertTrue(any("review_status cannot be complete" in item for item in req_errors))

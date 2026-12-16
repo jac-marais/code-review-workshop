@@ -271,7 +271,7 @@ class CaptureSnapshotTests(unittest.TestCase):
                     "statusCheckRollup": [
                         {"name": "unit-tests", "status": "COMPLETED", "conclusion": "SUCCESS"},
                         {"name": "lint", "status": "COMPLETED", "conclusion": "SKIPPED"},
-                        {"name": "advisory-mutate", "status": "COMPLETED", "conclusion": "CANCELLED"},
+                        {"name": "nightly-benchmarks", "status": "COMPLETED", "conclusion": "CANCELLED"},
                         {"name": "e2e-suite", "status": "IN_PROGRESS", "conclusion": ""},
                         {"name": "typecheck", "status": "COMPLETED", "conclusion": "FAILURE"},
                         {"context": "ci/deploy-preview", "state": "PENDING"},
@@ -294,7 +294,8 @@ class CaptureSnapshotTests(unittest.TestCase):
                     "failed": 1,
                     "pending": 2,
                     "cancelled": 1,
-                    "unsettled_names": ["advisory-mutate", "e2e-suite", "ci/deploy-preview"],
+                    "unsettled_names": ["nightly-benchmarks", "e2e-suite", "ci/deploy-preview"],
+                    "failed_names": ["typecheck"],
                 },
             )
 
@@ -334,36 +335,39 @@ class CaptureSnapshotTests(unittest.TestCase):
                     pr_body_output=Path(directory) / "missing-body.md",
                 )
 
-            empty = build_snapshot(
-                repo,
-                base_oid,
-                head_oid,
-                False,
-                platform_facts={
-                    "number": 57,
-                    "state": "OPEN",
-                    "headRefOid": head_oid,
-                    "baseRefOid": base_oid,
-                    "baseRefName": "main",
-                    "body": "",
-                    "statusCheckRollup": [],
-                },
-                pr_body_output=Path(directory) / "empty-body.md",
-            )
-            self.assertTrue(empty["pr_body_present"])
-            self.assertEqual(empty["pr_body_length"], 0)
-            self.assertEqual(
-                empty["status_checks"],
-                {
-                    "available": True,
-                    "total": 0,
-                    "passed": 0,
-                    "failed": 0,
-                    "pending": 0,
-                    "cancelled": 0,
-                    "unsettled_names": [],
-                },
-            )
+            for raw_body, out_name in (("", "empty-body.md"), (None, "null-body.md")):
+                empty = build_snapshot(
+                    repo,
+                    base_oid,
+                    head_oid,
+                    False,
+                    platform_facts={
+                        "number": 57,
+                        "state": "OPEN",
+                        "headRefOid": head_oid,
+                        "baseRefOid": base_oid,
+                        "baseRefName": "main",
+                        "body": raw_body,
+                        "statusCheckRollup": [],
+                    },
+                    pr_body_output=Path(directory) / out_name,
+                )
+                self.assertTrue(empty["pr_body_present"])
+                self.assertEqual(empty["pr_body_length"], 0)
+                self.assertEqual((Path(directory) / out_name).read_text(encoding="utf-8"), "")
+                self.assertEqual(
+                    empty["status_checks"],
+                    {
+                        "available": True,
+                        "total": 0,
+                        "passed": 0,
+                        "failed": 0,
+                        "pending": 0,
+                        "cancelled": 0,
+                        "unsettled_names": [],
+                        "failed_names": [],
+                    },
+                )
 
 
 if __name__ == "__main__":

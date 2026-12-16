@@ -174,11 +174,18 @@ def summarize_status_checks(raw_rollup: Any) -> dict[str, Any]:
     cancelled = 0
     unsettled_names: list[str] = []
     seen_unsettled: set[str] = set()
+    failed_names: list[str] = []
+    seen_failed: set[str] = set()
 
     def note_unsettled(name: str) -> None:
         if name not in seen_unsettled:
             seen_unsettled.add(name)
             unsettled_names.append(name)
+
+    def note_failed(name: str) -> None:
+        if name not in seen_failed:
+            seen_failed.add(name)
+            failed_names.append(name)
 
     for index, item in enumerate(raw_rollup):
         if not isinstance(item, dict):
@@ -212,6 +219,7 @@ def summarize_status_checks(raw_rollup: Any) -> dict[str, Any]:
                     "STALE",
                 }:
                     failed += 1
+                    note_failed(name)
                 else:
                     pending += 1
                     note_unsettled(name)
@@ -224,6 +232,7 @@ def summarize_status_checks(raw_rollup: Any) -> dict[str, Any]:
                 passed += 1
             elif state in {"FAILURE", "ERROR"}:
                 failed += 1
+                note_failed(name)
             else:
                 pending += 1
                 note_unsettled(name)
@@ -239,6 +248,7 @@ def summarize_status_checks(raw_rollup: Any) -> dict[str, Any]:
         "pending": pending,
         "cancelled": cancelled,
         "unsettled_names": unsettled_names,
+        "failed_names": failed_names,
     }
 
 
@@ -274,8 +284,8 @@ def extract_platform_fields(platform_facts: dict[str, Any]) -> dict[str, Any]:
     pr_title = raw_title.strip() if isinstance(raw_title, str) and raw_title.strip() else None
 
     raw_body = platform_facts.get("body")
-    body_present = "body" in platform_facts and isinstance(raw_body, str)
-    body_text = raw_body if body_present else None
+    body_present = "body" in platform_facts and (raw_body is None or isinstance(raw_body, str))
+    body_text = (raw_body or "") if body_present else None
     body_length = len(body_text) if body_text is not None else None
 
     status_checks = summarize_status_checks(platform_facts.get("statusCheckRollup"))
