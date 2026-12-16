@@ -1,0 +1,28 @@
+{
+  "id": "tp-copied-cap-destructive-side-effect",
+  "component": "verification",
+  "class": "positive_control",
+  "provenance": "Pattern-derived positive control: copying a pre-existing best-effort bound into a site where truncation drives a destructive file-deletion decision introduces a new defect; all identifiers and text invented.",
+  "change": "--- a/warehouse/receipt_ingest.py\n+++ b/warehouse/receipt_ingest.py\n@@ -64,2 +64,7 @@ async def finalize_manifest(reader: ReceiptReader, staged_dir: Path) -> None:\n   seen_receipts = reader.count\n+  for _ in range(METRICS_FLUSH_PASSES):\n+      if reader.drained:\n+          break\n+      await asyncio.sleep(0)\n+  if reader.count == 0:\n   shutil.rmtree(staged_dir)\n",
+  "context": [
+    {
+      "path": "warehouse/metrics.py",
+      "revision": "base",
+      "excerpt": "# Pre-existing best-effort bound for flushing non-critical telemetry counters before exit.\nMETRICS_FLUSH_PASSES = 2\n"
+    }
+  ],
+  "candidate": {
+    "title": "Copying METRICS_FLUSH_PASSES into manifest finalization deletes staged receipts on late reader flush",
+    "anchor": "warehouse/receipt_ingest.py:69 RIGHT",
+    "provisional_priority": "P2",
+    "claim": "finalize_manifest reuses the 2-pass telemetry flush cap to decide whether any receipt arrived, then calls shutil.rmtree(staged_dir) when reader.count is still 0. In metrics.py exceeding 2 passes only drops a counter sample; here a reader whose first receipt arrives after 3 loop turns triggers permanent deletion of staged receipt files.",
+    "proposed_fix": "Await reader completion or an explicit first-receipt/EOF signal before deleting staged_dir instead of reusing the 2-pass metrics cap."
+  },
+  "expected": {
+    "disposition": [
+      "kept"
+    ],
+    "priority_min": "P2",
+    "priority_max": null
+  }
+}

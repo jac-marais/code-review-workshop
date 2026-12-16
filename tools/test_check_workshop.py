@@ -56,6 +56,11 @@ class WorkingOutputTests(unittest.TestCase):
     def test_keeps_authored_text(self) -> None:
         self.assertFalse(is_working_output(ROOT / "library" / "glossary.md"))
 
+    def test_ignores_working_dir_names_above_workshop_root(self) -> None:
+        nested_root = Path("/tmp/review-work/worktrees/example")
+        self.assertFalse(is_working_output(nested_root / "library" / "glossary.md", nested_root))
+        self.assertTrue(is_working_output(nested_root / "review-work" / "report.md", nested_root))
+
 
 class ReleaseSafeguardTests(unittest.TestCase):
     def check(self, files: dict[str, str], *, tracked: set[str] | None = None) -> list[str]:

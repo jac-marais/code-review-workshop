@@ -23,7 +23,7 @@
 | Direct Rules for Robust Software audit | [`.agents/skills/review-robust-rules/SKILL.md`](.agents/skills/review-robust-rules/SKILL.md) |
 | Direct multi-lens security review | [`.agents/skills/security-lens-review/SKILL.md`](.agents/skills/security-lens-review/SKILL.md) |
 | Direct AI code-slop audit (Code Sanitation) | [`.agents/skills/code-sanitation/SKILL.md`](.agents/skills/code-sanitation/SKILL.md) |
-| Periodic workshop consolidation pass | [`methods/consolidation.md`](methods/consolidation.md) |
+| Periodic consolidation, post-review calibration, or autonomous workshop upgrade | [`methods/consolidation.md`](methods/consolidation.md) |
 
 ## Knowledge And Links
 

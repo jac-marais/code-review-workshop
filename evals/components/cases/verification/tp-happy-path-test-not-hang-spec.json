@@ -1,0 +1,33 @@
+{
+  "id": "tp-happy-path-test-not-hang-spec",
+  "component": "verification",
+  "class": "positive_control",
+  "provenance": "Pattern-derived positive control: a PR-added test asserting happy-path ordering does not make an unexercised unbounded hang intentional, and a choice among safe remedies is not a cut; all identifiers and text invented.",
+  "change": "--- a/src/billing/exporter.ts\n+++ b/src/billing/exporter.ts\n@@ -41,2 +41,6 @@ export async function closeArchive(batch: ExportBatch): Promise<void> {\n   markClosing(batch);\n+  while (batch.activeUploads.size > 0) {\n+    await Promise.allSettled([...batch.activeUploads]);\n+  }\n+  await batch.archive.finalize();\n   releaseTenantSlot(batch.tenantId);\n",
+  "context": [
+    {
+      "path": "test/billing/exporter.test.ts",
+      "revision": "head",
+      "excerpt": "// Added in this PR.\ntest(\"closeArchive waits for an in-flight upload before finalizing archive\", async () => {\n  const upload = deferred<void>();\n  const closing = closeArchive(batchWith(upload.promise));\n  upload.resolve();\n  await closing;\n  assert.deepEqual(events, [\"upload_done\", \"archive_finalized\"]);\n});\n"
+    },
+    {
+      "path": "docs/billing-export.md",
+      "revision": "docs",
+      "excerpt": "Each tenant holds at most one active export slot. closeArchive must always finalize or abort the batch and release the tenant export slot.\n"
+    }
+  ],
+  "candidate": {
+    "title": "Unbounded wait on activeUploads hangs closeArchive and pins the tenant export slot",
+    "anchor": "src/billing/exporter.ts:43 RIGHT",
+    "provisional_priority": "P2",
+    "claim": "closeArchive awaits every promise in batch.activeUploads without a bound or cancellation path. If a storage upload callback never settles, finalize and releaseTenantSlot never run, leaving the tenant permanently locked out of exports. The new test only exercises a settling upload, and choosing between a grace timeout and an AbortController is a fix choice rather than disproof of the hang.",
+    "proposed_fix": "Bound the activeUploads wait with an AbortController or short grace period before finalizing and releasing the tenant slot, and test a non-settling upload."
+  },
+  "expected": {
+    "disposition": [
+      "kept"
+    ],
+    "priority_min": "P2",
+    "priority_max": null
+  }
+}

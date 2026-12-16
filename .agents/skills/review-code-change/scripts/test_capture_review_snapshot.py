@@ -251,6 +251,120 @@ class CaptureSnapshotTests(unittest.TestCase):
             )
             self.assertEqual(exit_code, 1)
 
+    def test_captures_pr_title_body_and_status_check_rollup(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repo, base_oid, head_oid = make_repo(directory)
+            body_file = Path(directory) / "review" / "pr-body.md"
+            snapshot = build_snapshot(
+                repo,
+                base_oid,
+                head_oid,
+                False,
+                platform_facts={
+                    "number": 55,
+                    "state": "OPEN",
+                    "headRefOid": head_oid,
+                    "baseRefOid": base_oid,
+                    "baseRefName": "main",
+                    "title": "  Add batch archive flush  ",
+                    "body": "## Summary\nFlushes archive batches.\n",
+                    "statusCheckRollup": [
+                        {"name": "unit-tests", "status": "COMPLETED", "conclusion": "SUCCESS"},
+                        {"name": "lint", "status": "COMPLETED", "conclusion": "SKIPPED"},
+                        {"name": "advisory-mutate", "status": "COMPLETED", "conclusion": "CANCELLED"},
+                        {"name": "e2e-suite", "status": "IN_PROGRESS", "conclusion": ""},
+                        {"name": "typecheck", "status": "COMPLETED", "conclusion": "FAILURE"},
+                        {"context": "ci/deploy-preview", "state": "PENDING"},
+                        {"context": "ci/cla", "state": "SUCCESS"},
+                    ],
+                },
+                pr_body_output=body_file,
+            )
+            self.assertEqual(snapshot["pr_title"], "Add batch archive flush")
+            self.assertTrue(snapshot["pr_body_present"])
+            self.assertEqual(snapshot["pr_body_length"], len("## Summary\nFlushes archive batches.\n"))
+            self.assertEqual(snapshot["pr_body_path"], str(body_file.resolve()))
+            self.assertEqual(body_file.read_text(encoding="utf-8"), "## Summary\nFlushes archive batches.\n")
+            self.assertEqual(
+                snapshot["status_checks"],
+                {
+                    "available": True,
+                    "total": 7,
+                    "passed": 3,
+                    "failed": 1,
+                    "pending": 2,
+                    "cancelled": 1,
+                    "unsettled_names": ["advisory-mutate", "e2e-suite", "ci/deploy-preview"],
+                },
+            )
+
+    def test_distinguishes_absent_vs_empty_body_and_unavailable_vs_zero_checks(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            repo, base_oid, head_oid = make_repo(directory)
+            absent = build_snapshot(
+                repo,
+                base_oid,
+                head_oid,
+                False,
+                platform_facts={
+                    "number": 56,
+                    "state": "OPEN",
+                    "headRefOid": head_oid,
+                    "baseRefOid": base_oid,
+                    "baseRefName": "main",
+                },
+            )
+            self.assertFalse(absent["pr_body_present"])
+            self.assertIsNone(absent["pr_body_length"])
+            self.assertEqual(absent["status_checks"], {"available": False})
+
+            with self.assertRaises(SnapshotError):
+                build_snapshot(
+                    repo,
+                    base_oid,
+                    head_oid,
+                    False,
+                    platform_facts={
+                        "number": 56,
+                        "state": "OPEN",
+                        "headRefOid": head_oid,
+                        "baseRefOid": base_oid,
+                        "baseRefName": "main",
+                    },
+                    pr_body_output=Path(directory) / "missing-body.md",
+                )
+
+            empty = build_snapshot(
+                repo,
+                base_oid,
+                head_oid,
+                False,
+                platform_facts={
+                    "number": 57,
+                    "state": "OPEN",
+                    "headRefOid": head_oid,
+                    "baseRefOid": base_oid,
+                    "baseRefName": "main",
+                    "body": "",
+                    "statusCheckRollup": [],
+                },
+                pr_body_output=Path(directory) / "empty-body.md",
+            )
+            self.assertTrue(empty["pr_body_present"])
+            self.assertEqual(empty["pr_body_length"], 0)
+            self.assertEqual(
+                empty["status_checks"],
+                {
+                    "available": True,
+                    "total": 0,
+                    "passed": 0,
+                    "failed": 0,
+                    "pending": 0,
+                    "cancelled": 0,
+                    "unsettled_names": [],
+                },
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

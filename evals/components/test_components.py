@@ -22,7 +22,7 @@ from run_components import (
 class ComponentEvalTests(unittest.TestCase):
     def test_all_fixtures_validate_and_dry_run_passes(self) -> None:
         fixtures = load_fixtures()
-        self.assertEqual(len(fixtures), 27)
+        self.assertEqual(len(fixtures), 30)
         self.assertEqual(validate_fixture_set(fixtures), [])
         self.assertEqual(main(["--dry-run"]), 0)
 
@@ -35,6 +35,10 @@ class ComponentEvalTests(unittest.TestCase):
         self.assertIn("through every later layer when reviewing a stack", verification_rules)
         self.assertIn("or a sibling service is debt", verification_rules)
         self.assertIn("narrow or non-default caller path", verification_rules)
+        self.assertIn("every `cleared` surface", verification_rules)
+        self.assertIn("every concrete fix closing the defect is disproportionate", verification_rules)
+        self.assertIn("unexercised hang, deadlock, leak, or data loss intentional", verification_rules)
+        self.assertIn("truncation triggers a destructive side effect", verification_rules)
         self.assertIn("Confirm a cited path exists", verification_rules)
         self.assertIn("Disproportionate fix cost", verification_rules)
         self.assertIn("## Candidate Ledger", verification_rules)

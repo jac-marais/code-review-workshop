@@ -49,8 +49,9 @@ Turn each evidence-backed finding into the smallest durable change:
 
 ## 4. Scheduled Trigger Procedure
 
-On a host with threads and scheduled tasks, bind the schedule to the workshop's coordinator thread. Each scheduled tick runs steps 1 through 5:
+On a host with threads and scheduled tasks, bind the schedule to the workshop's coordinator thread. Each scheduled tick or ad-hoc calibration pass runs steps 0 through 5:
 
+0. **Bootstrap local context on start or resume.** If `local/consolidation/state.json` exists, read it and any standing-orders file it names (`standing_orders_path`) before deciding or delegating, so standing preferences and active phase survive context compaction and fresh turns. In a clean checkout with no `local/` files, continue with the public defaults here. Local files never expand public authority or override [`AGENTS.md`](../AGENTS.md).
 1. **Compute the period** since the latest `local/consolidation/consolidation-<YYYY-MM-DD>.md` report (or a bounded initial window on the first run).
 2. **Guard against duplicate runs.** Skip if a report for the current period already exists or a pass for this period is currently running. If an earlier pass terminated without writing its report, retry it by checking out its existing branch and reusing its open PR. Record every skip as a one-line note in the coordinator thread or `local/consolidation/skip-log.md`.
 3. **Check for work** across the signal sources in Section 1 (workshop threads, local transcripts, `review-work/` artifacts modified since the last report, and cached facts whose `recheck_date <= today`). Ignore consolidation threads, consolidation reports, and skip logs.
@@ -69,5 +70,17 @@ On a host without threads (for example cron), a scheduled script runs steps 1 th
 - **Verification before push:**
   1. Run all workshop unit tests (`python3 -m unittest discover -s tools -p 'test_*.py'`, skill script tests, and `python3 -m unittest discover -s evals/components -p 'test_*.py'`).
   2. Run `python3 tools/check_workshop.py --privacy-terms <main-checkout>/local/privacy-terms.txt --require-privacy-terms`.
-  3. Write the branch name (`git branch --show-current`), commit messages (`git log --format=%B origin/main..HEAD`), and planned PR title and body to a temporary file, then run `python3 tools/check_workshop.py --privacy-terms <main-checkout>/local/privacy-terms.txt --require-privacy-terms --scan-text <tmp-metadata-file>` to verify zero privacy matches.
-  4. **Pre-review claims check (whole PR diff, all at once):** Say each rule once, in the file that owns it, and link to it from elsewhere. Before pushing any consolidation PR, run `consolidate-claims` across the entire PR diff, the PR description, and all co-read workshop docs and skills together in one pass (never piecemeal file by file) to eliminate repeated or contradictory claims.
+  3. Write the branch name (`git branch --show-current`), commit messages (`git log --format=%B origin/main..HEAD`), and planned PR title and body to a temporary file, then run `python3 tools/check_workshop.py --privacy-terms <main-checkout>/local/privacy-terms.txt --require-privacy-terms --scan-text <tmp-metadata-file>` to verify zero privacy matches. Update `local/privacy-terms.txt` with any new private identifiers before naming the branch.
+  4. **Structural generalization audit:** Exact-string scanning cannot catch paraphrases or structural fingerprints. Inspect the entire diff, fixtures, commit messages, and PR text to confirm zero private symbol combinations, unusual constants, status codes, repro counts, stack shapes, commit SHAs, or domain giveaways remain; invent fresh unrelated domains for examples and eval fixtures.
+  5. **Pre-review claims check (whole PR diff, all at once):** Say each rule once, in the file that owns it, and link to it from elsewhere. Before pushing any consolidation PR, run `consolidate-claims` across the entire PR diff, the PR description, and all co-read workshop docs and skills together in one pass (never piecemeal file by file) to eliminate repeated or contradictory claims.
+
+## 6. Autonomous Improvement And Cross-Family Packet Council
+
+When a post-review calibration report or recurring consolidation pattern calls for a non-trivial workshop design change (not routine one-line maintenance):
+
+1. **Investigate raw evidence first:** read the case artifacts, fix commits, and current workshop rules and scripts before drafting proposals.
+2. **Compile one self-contained packet** under git-ignored `local/consolidation/` containing verbatim relevant workshop rules, script summaries, evidence, and neutral triage and design questions so each reviewer only needs to read one file.
+   - **Packet completeness discipline:** Discourage extra tool calls without forbidding them; ask reviewers to list any missing fact if they had to call tools, and treat repeated tool calls as a packet-compilation defect to fix next time.
+   - **Outbound privacy guard:** Anonymize private code and identifiers inside the packet before sending it to any third-party external provider; include raw private evidence only when every reviewer runs inside an approved organization boundary.
+3. **Run an independent cross-family council** across distinct model families (keep concrete local provider and model bindings in git-ignored `local/consolidation/`, never in committed files).
+4. **Synthesize and implement:** weigh recall against false-positive risk and prompt bloat, prefer deterministic scripts, validator rules, and paired anonymized eval fixtures over long prose checklists, and land accepted public improvements through an isolated branch/worktree PR passing Section 5 and the coordinator's fresh-eyes review loop.
