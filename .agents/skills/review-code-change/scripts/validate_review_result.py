@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate a review result, an optional changed-line snapshot, and an optional candidate ledger."""
+"""Validate a review result, its changed-line snapshot, and its candidate ledger when present."""
 
 from __future__ import annotations
 
@@ -378,16 +378,33 @@ def load_jsonl(path: Path) -> list[Any]:
     return [json.loads(line) for line in lines if line.strip()]
 
 
-def main() -> int:
+def explicit_or_sibling(explicit: Path | None, result_path: Path, sibling_name: str) -> Path | None:
+    if explicit is not None:
+        return explicit
+    sibling = result_path.parent / sibling_name
+    return sibling if sibling.is_file() else None
+
+
+def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("result", type=Path)
-    parser.add_argument("--snapshot", type=Path)
-    parser.add_argument("--ledger", type=Path, help="candidate-ledger.jsonl for the same review")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--snapshot",
+        type=Path,
+        help="changed-line snapshot; defaults to review-snapshot.json beside the result",
+    )
+    parser.add_argument(
+        "--ledger",
+        type=Path,
+        help="candidate-ledger.jsonl for the same review; defaults to the one beside the result",
+    )
+    args = parser.parse_args(argv)
+    snapshot_path = explicit_or_sibling(args.snapshot, args.result, "review-snapshot.json")
+    ledger_path = explicit_or_sibling(args.ledger, args.result, "candidate-ledger.jsonl")
     try:
         result = load(args.result)
-        snapshot = load(args.snapshot) if args.snapshot else None
-        ledger = load_jsonl(args.ledger) if args.ledger else None
+        snapshot = load(snapshot_path) if snapshot_path else None
+        ledger = load_jsonl(ledger_path) if ledger_path else None
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         print(str(exc), file=sys.stderr)
         return 1
@@ -399,6 +416,10 @@ def main() -> int:
             print(error, file=sys.stderr)
         return 1
     print("review result is valid")
+    if snapshot_path is None:
+        print("no snapshot: changed-file receipt and anchor checks skipped")
+    if ledger_path is None:
+        print("no candidate ledger: ledger checks skipped")
     return 0
 
 

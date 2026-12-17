@@ -84,8 +84,10 @@ Set `review_status: incomplete` when content or output is truncated, a mandatory
 Write the private result record and case artifacts under `review-work/pr-reviews/<review-id>/` and validate them against [`review-result.schema.json`](references/review-result.schema.json):
 
 ```sh
-python3 .agents/skills/review-code-change/scripts/validate_review_result.py review-work/pr-reviews/<review-id>/review-result.json --snapshot review-work/pr-reviews/<review-id>/review-snapshot.json --ledger review-work/pr-reviews/<review-id>/candidate-ledger.jsonl
+python3 .agents/skills/review-code-change/scripts/validate_review_result.py review-work/pr-reviews/<review-id>/review-result.json
 ```
+
+The validator also checks the `review-snapshot.json` and `candidate-ledger.jsonl` beside the result unless `--snapshot` or `--ledger` names another file, and on success it names any check it skipped because a file is missing.
 
 Return the review response, not the private candidate ledger:
 
