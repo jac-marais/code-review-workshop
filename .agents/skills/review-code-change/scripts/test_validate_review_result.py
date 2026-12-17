@@ -503,6 +503,19 @@ class ValidatorCommandLineTests(unittest.TestCase):
         self.assertIn("no snapshot: changed-file receipt and anchor checks skipped", stdout)
         self.assertIn("no candidate ledger: ledger checks skipped", stdout)
 
+    def test_corrupt_sibling_file_names_its_path_on_stderr(self) -> None:
+        for broken_name in ("candidate-ledger.jsonl", "review-snapshot.json"):
+            with tempfile.TemporaryDirectory() as tmp:
+                review_dir = Path(tmp)
+                result_path = self.write_review(
+                    review_dir, valid_result(), snapshot=SNAPSHOT, ledger=valid_ledger()
+                )
+                broken_path = review_dir / broken_name
+                broken_path.write_text("{not valid json\n", encoding="utf-8")
+                exit_code, _, stderr = self.run_main([str(result_path)])
+            self.assertEqual(exit_code, 1)
+            self.assertIn(str(broken_path), stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

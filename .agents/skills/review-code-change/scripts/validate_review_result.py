@@ -401,12 +401,19 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     snapshot_path = explicit_or_sibling(args.snapshot, args.result, "review-snapshot.json")
     ledger_path = explicit_or_sibling(args.ledger, args.result, "candidate-ledger.jsonl")
+    current_path = args.result
     try:
-        result = load(args.result)
-        snapshot = load(snapshot_path) if snapshot_path else None
-        ledger = load_jsonl(ledger_path) if ledger_path else None
+        result = load(current_path)
+        snapshot = None
+        if snapshot_path:
+            current_path = snapshot_path
+            snapshot = load(current_path)
+        ledger = None
+        if ledger_path:
+            current_path = ledger_path
+            ledger = load_jsonl(current_path)
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-        print(str(exc), file=sys.stderr)
+        print(f"{current_path}: {exc}", file=sys.stderr)
         return 1
     errors = validate(result, snapshot)
     if ledger is not None and isinstance(result, dict):
