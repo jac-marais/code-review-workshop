@@ -3,11 +3,14 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
+import tempfile
 import unittest
 from pathlib import Path
 
-from validate_review_result import WORKBENCHES, validate, validate_ledger
+from validate_review_result import WORKBENCHES, main, validate, validate_ledger
 
 
 REPO_ROOT = Path(__file__).resolve().parents[4]
@@ -430,6 +433,88 @@ class ValidateCandidateLedgerTests(unittest.TestCase):
         self.assertTrue(
             any("does not name a ledger candidate" in item for item in validate_ledger(ledger, unknown_result))
         )
+
+
+class ValidatorCommandLineTests(unittest.TestCase):
+    def write_review(
+        self,
+        review_dir: Path,
+        result: dict,
+        snapshot: dict | None = None,
+        ledger: list[dict] | None = None,
+    ) -> Path:
+        result_path = review_dir / "review-result.json"
+        result_path.write_text(json.dumps(result), encoding="utf-8")
+        if snapshot is not None:
+            (review_dir / "review-snapshot.json").write_text(json.dumps(snapshot), encoding="utf-8")
+        if ledger is not None:
+            (review_dir / "candidate-ledger.jsonl").write_text(
+                "".join(json.dumps(record) + "\n" for record in ledger), encoding="utf-8"
+            )
+        return result_path
+
+    def run_main(self, argv: list[str]) -> tuple[int, str, str]:
+        stdout, stderr = io.StringIO(), io.StringIO()
+        with contextlib.redirect_stdout(stdout), contextlib.redirect_stderr(stderr):
+            exit_code = main(argv)
+        return exit_code, stdout.getvalue(), stderr.getvalue()
+
+    def test_bare_call_checks_sibling_snapshot_receipts(self) -> None:
+        result = valid_result()
+        result["completion_receipts"] = [
+            r for r in result["completion_receipts"] if r["kind"] != "changed_file"
+        ]
+        with tempfile.TemporaryDirectory() as tmp:
+            result_path = self.write_review(Path(tmp), result, snapshot=SNAPSHOT, ledger=valid_ledger())
+            exit_code, _, stderr = self.run_main([str(result_path)])
+        self.assertEqual(exit_code, 1)
+        self.assertIn("missing changed-file receipts: source.ts", stderr)
+
+    def test_bare_call_checks_sibling_ledger(self) -> None:
+        ledger = [record for record in valid_ledger() if record["disposition"] == "below_bar"]
+        with tempfile.TemporaryDirectory() as tmp:
+            result_path = self.write_review(Path(tmp), valid_result(), snapshot=SNAPSHOT, ledger=ledger)
+            exit_code, _, stderr = self.run_main([str(result_path)])
+        self.assertEqual(exit_code, 1)
+        self.assertIn("no kept or merged ledger candidate", stderr)
+
+    def test_explicit_paths_override_siblings(self) -> None:
+        broken_ledger = [{"candidate_id": "x"}]
+        with tempfile.TemporaryDirectory() as tmp:
+            review_dir = Path(tmp)
+            result_path = self.write_review(review_dir, valid_result(), snapshot={}, ledger=broken_ledger)
+            good_snapshot = review_dir / "frozen-snapshot.json"
+            good_snapshot.write_text(json.dumps(SNAPSHOT), encoding="utf-8")
+            good_ledger = review_dir / "final-ledger.jsonl"
+            good_ledger.write_text(
+                "".join(json.dumps(record) + "\n" for record in valid_ledger()), encoding="utf-8"
+            )
+            exit_code, stdout, stderr = self.run_main(
+                [str(result_path), "--snapshot", str(good_snapshot), "--ledger", str(good_ledger)]
+            )
+        self.assertEqual((exit_code, stderr), (0, ""))
+        self.assertEqual(stdout, "review result is valid\n")
+
+    def test_reports_skipped_checks_when_no_siblings_exist(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            result_path = self.write_review(Path(tmp), valid_result())
+            exit_code, stdout, _ = self.run_main([str(result_path)])
+        self.assertEqual(exit_code, 0)
+        self.assertIn("no snapshot: changed-file receipt and anchor checks skipped", stdout)
+        self.assertIn("no candidate ledger: ledger checks skipped", stdout)
+
+    def test_corrupt_sibling_file_names_its_path_on_stderr(self) -> None:
+        for broken_name in ("candidate-ledger.jsonl", "review-snapshot.json"):
+            with tempfile.TemporaryDirectory() as tmp:
+                review_dir = Path(tmp)
+                result_path = self.write_review(
+                    review_dir, valid_result(), snapshot=SNAPSHOT, ledger=valid_ledger()
+                )
+                broken_path = review_dir / broken_name
+                broken_path.write_text("{not valid json\n", encoding="utf-8")
+                exit_code, _, stderr = self.run_main([str(result_path)])
+            self.assertEqual(exit_code, 1)
+            self.assertIn(str(broken_path), stderr)
 
 
 if __name__ == "__main__":
