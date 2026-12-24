@@ -171,8 +171,16 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
     if missing_workbenches:
         errors.append(f"missing mandatory workbenches: {', '.join(sorted(missing_workbenches))}")
 
+    requires_platform_facts = (
+        delivery_state == "posted" or data["external_posting_authorized"] is True
+    )
     changed_files: dict[str, dict[str, Any]] = {}
-    if snapshot is not None:
+    if snapshot is None:
+        if requires_platform_facts:
+            errors.append(
+                "posting requires a snapshot captured with --platform-facts (pr_state and status_checks)"
+            )
+    else:
         if not isinstance(snapshot, dict) or not isinstance(snapshot.get("changed_files"), list):
             errors.append("snapshot must contain a changed_files array")
         else:
@@ -194,6 +202,12 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
                     "snapshot shows base advanced past merge base; record a check with kind 'current_base_integration'"
                 )
             status_checks = snapshot.get("status_checks")
+            if requires_platform_facts and not (
+                is_string(snapshot.get("pr_state")) and isinstance(status_checks, dict)
+            ):
+                errors.append(
+                    "posting requires a snapshot captured with --platform-facts (pr_state and status_checks)"
+                )
             if isinstance(status_checks, dict) and status_checks.get("available") is True:
                 for field, label in (
                     ("unsettled_names", "unsettled"),
