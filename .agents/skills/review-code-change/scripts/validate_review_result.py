@@ -194,6 +194,12 @@ def validate(data: Any, snapshot: Any | None = None) -> list[str]:
                     "snapshot shows base advanced past merge base; record a check with kind 'current_base_integration'"
                 )
             status_checks = snapshot.get("status_checks")
+            if delivery_state == "posted" and not (
+                is_string(snapshot.get("pr_state")) and isinstance(status_checks, dict)
+            ):
+                errors.append(
+                    "posted delivery requires a snapshot captured with --platform-facts (pr_state and status_checks)"
+                )
             if isinstance(status_checks, dict) and status_checks.get("available") is True:
                 for field, label in (
                     ("unsettled_names", "unsettled"),

@@ -247,6 +247,18 @@ class ValidateReviewResultTests(unittest.TestCase):
             validate(result, SNAPSHOT),
         )
 
+    def test_posted_result_requires_snapshot_with_platform_facts(self) -> None:
+        posted = valid_result()
+        posted["delivery_state"] = "posted"
+        posted["external_posting_authorized"] = True
+        message = "posted delivery requires a snapshot captured with --platform-facts (pr_state and status_checks)"
+        self.assertIn(message, validate(posted, SNAPSHOT))
+        self.assertIn(message, validate(posted, {**SNAPSHOT, "pr_state": "OPEN"}))
+
+        platform_snapshot = {**SNAPSHOT, "pr_state": "OPEN", "status_checks": {"available": False}}
+        self.assertEqual(validate(posted, platform_snapshot), [])
+        self.assertEqual(validate(valid_result(), SNAPSHOT), [])
+
     def test_rejects_non_changed_anchor(self) -> None:
         result = valid_result()
         result["output_comments"][0]["line"] = 8

@@ -87,7 +87,7 @@ Write the private result record and case artifacts under `review-work/pr-reviews
 python3 .agents/skills/review-code-change/scripts/validate_review_result.py review-work/pr-reviews/<review-id>/review-result.json
 ```
 
-The validator also checks the `review-snapshot.json` and `candidate-ledger.jsonl` beside the result unless `--snapshot` or `--ledger` names another file, and on success it names any check it skipped because a file is missing.
+The validator also checks the `review-snapshot.json` and `candidate-ledger.jsonl` beside the result unless `--snapshot` or `--ledger` names another file, and on success it names any check it skipped because a file is missing. It rejects a `posted` result whose snapshot was captured without `--platform-facts`, because such a snapshot cannot show the pull request's state or CI checks.
 
 Return the review response, not the private candidate ledger:
 
