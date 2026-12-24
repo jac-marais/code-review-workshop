@@ -247,17 +247,26 @@ class ValidateReviewResultTests(unittest.TestCase):
             validate(result, SNAPSHOT),
         )
 
-    def test_posted_result_requires_snapshot_with_platform_facts(self) -> None:
+    def test_posting_result_requires_snapshot_with_platform_facts(self) -> None:
+        message = "posting requires a snapshot captured with --platform-facts (pr_state and status_checks)"
+        platform_snapshot = {**SNAPSHOT, "pr_state": "OPEN", "status_checks": {"available": False}}
+
+        authorized_draft = valid_result()
+        authorized_draft["external_posting_authorized"] = True
+
         posted = valid_result()
         posted["delivery_state"] = "posted"
         posted["external_posting_authorized"] = True
-        message = "posted delivery requires a snapshot captured with --platform-facts (pr_state and status_checks)"
-        self.assertIn(message, validate(posted, SNAPSHOT))
-        self.assertIn(message, validate(posted, {**SNAPSHOT, "pr_state": "OPEN"}))
 
-        platform_snapshot = {**SNAPSHOT, "pr_state": "OPEN", "status_checks": {"available": False}}
-        self.assertEqual(validate(posted, platform_snapshot), [])
+        for candidate in (authorized_draft, posted):
+            self.assertIn(message, validate(candidate, None))
+            self.assertIn(message, validate(candidate, SNAPSHOT))
+            self.assertIn(message, validate(candidate, {**SNAPSHOT, "pr_state": "OPEN"}))
+            self.assertEqual(validate(candidate, platform_snapshot), [])
+
+        # Unauthorized draft reviews (including local working-tree reviews without a snapshot) stay valid.
         self.assertEqual(validate(valid_result(), SNAPSHOT), [])
+        self.assertEqual(validate(valid_result(), None), [])
 
     def test_rejects_non_changed_anchor(self) -> None:
         result = valid_result()
