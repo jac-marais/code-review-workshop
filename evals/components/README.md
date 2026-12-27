@@ -24,7 +24,7 @@ Lightweight, anonymized, single-stage component evaluations derived from real fa
   ```
 - **Live model evaluation** (roughly 74K to 85K prompt tokens per sample across 32 cases, plus CLI overhead; no Docker and no LLM judge; runs inside an empty temp directory with `--tools ""` so the model cannot read fixture answer keys; prompts are assembled at runtime from this branch's `authority-and-safety.md`, `SKILL.md`, `code-sanitation/SKILL.md`, `candidate-and-output.md`, and `posting.md`):
   ```sh
-  python3 evals/components/run_components.py --model claude-opus-5-5 --samples 1
+  python3 evals/components/run_components.py --model opus --samples 1
   ```
   Override the model command with `--runner "<command template with {model}>"` (default: `claude -p --model {model} --output-format json --tools ""`). The runner receives the prompt on stdin and returns JSON with `disposition`, `priority`, and `voice`.
 
